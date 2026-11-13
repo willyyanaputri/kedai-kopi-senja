@@ -1,7 +1,23 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Web\CashierController;
+use App\Http\Controllers\Web\ManagerController;
 
 Route::get('/', function () {
     return view('welcome');
+});
+
+// --- RUTE KHUSUS KASIR ---
+Route::middleware(['auth', 'role:kasir'])->prefix('cashier')->group(function () {
+    Route::post('/orders/{id}/status', [CashierController::class, 'updateStatus']);
+    Route::post('/orders/{id}/cancel', [CashierController::class, 'cancelOrder']);
+    Route::post('/customers/{id}/reset-password', [CashierController::class, 'resetCustomerPassword']);
+});
+
+// --- RUTE KHUSUS MANAJER ---
+Route::middleware(['auth', 'role:manajer'])->prefix('manager')->group(function () {
+    Route::post('/stock-purchases', [ManagerController::class, 'storeStockPurchase']);
+    Route::patch('/ingredients/{id}/minimum-stock', [ManagerController::class, 'updateMinimumStock']);
+    Route::get('/supplier/sync', [ManagerController::class, 'syncSupplierPrices']); // Sinkronisasi API Supplier
 });
