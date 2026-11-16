@@ -4,12 +4,21 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ingredient;
+use App\Models\Menu;
 use App\Models\StockPurchase;
+use App\Services\SupplierService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class ManagerController extends Controller
 {
+    // Menampilkan Dashboard Manajer dengan Data Riil Inventaris Bahan
+    public function index()
+    {
+        $ingredients = Ingredient::all();
+        return view('manager.index', compact('ingredients'));
+    }
+
     // 1. Pencatatan Stok Masuk / Pembelian Bahan oleh Manajer
     public function storeStockPurchase(Request $request)
     {
@@ -26,7 +35,6 @@ class ManagerController extends Controller
             'purchase_date' => $request->purchase_date,
         ]);
 
-        // Tambah stok ke tabel ingredients
         $ingredient = Ingredient::findOrFail($request->ingredient_id);
         $ingredient->stock += $request->amount;
         $ingredient->save();
@@ -48,9 +56,9 @@ class ManagerController extends Controller
 
         return back()->with('success', 'Batas minimum bahan berhasil diperbarui.');
     }
-    
+
     // 3. Sinkronisasi Harga Bahan dari Supplier (API Manajer)
-    public function syncSupplierPrices(\App\Services\SupplierService $supplierService)
+    public function syncSupplierPrices(SupplierService $supplierService)
     {
         $result = $supplierService->syncPricesFromSupplier();
         return response()->json($result);

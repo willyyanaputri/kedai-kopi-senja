@@ -6,19 +6,24 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class CashierController extends Controller
 {
+    // Menampilkan Dashboard Kasir dengan Data Riil Pesanan
+    public function index()
+    {
+        $orders = Order::with('items.menu')->orderBy('created_at', 'desc')->get();
+        return view('cashier.index', compact('orders'));
+    }
+
     // 1. Ubah Status Pesanan Berjenjang oleh Kasir
-    public function updateStatus(Request $request, $id)
+    public function updateStatus(Request $request, int|string $id)
     {
         $order = Order::findOrFail($id);
         $currentStatus = $order->status;
-        $newStatus = $request->status; // 'Diproses' atau 'Selesai'
+        $newStatus = $request->status; 
 
-        // Aturan: Status berjenjang, loncat tahap ditolak
         if ($currentStatus === 'Baru' && $newStatus === 'Diproses') {
             $order->update(['status' => 'Diproses']);
         } elseif ($currentStatus === 'Diproses' && $newStatus === 'Selesai') {
@@ -31,7 +36,7 @@ class CashierController extends Controller
     }
 
     // 2. Batalkan Pesanan (Hanya saat status Baru dan stok kembali)
-    public function cancelOrder($id)
+    public function cancelOrder(int|string $id)
     {
         $order = Order::with('items.menu.recipes.ingredient')->findOrFail($id);
 
@@ -39,31 +44,28 @@ class CashierController extends Controller
             return back()->with('error', 'Pesanan hanya dapat dibatalkan jika masih berstatus Baru.');
         }
 
-        DB::transaction(function () use ($order) {
-            // Kembalikan stok bahan
-            foreach ($order->items as $item) {
-                foreach ($item->menu->recipes as $recipe) {
-                    $ingredient = $recipe->ingredient;
-                    $ingredient->stock += ($recipe->amount * $item->quantity);
-                    $ingredient->save();
-                }
+        foreach ($order->items as $item) {
+            foreach ($item->menu->recipes as $recipe) {
+                $ingredient = $recipe->ingredient;
+                $ingredient->stock += ($recipe->amount * $item->quantity);
+                $ingredient->save();
             }
+        }
 
-            $order->update(['status' => 'Batal']);
-        });
+        $order->update(['status' => 'Batal']);
 
         return back()->with('success', 'Pesanan dibatalkan dan stok bahan telah dikembalikan.');
     }
 
     // 3. Reset Password Pelanggan oleh Kasir
-    public function resetCustomerPassword(Request $request, $id)
+    public function resetCustomerPassword(Request $request, int|string $id)
     {
         $customer = User::where('id', $id)->where('role', 'pelanggan')->firstOrFail();
-        $tempPassword = 'password123';
+        $tempPassword = 'password123'; 
 
         $customer->update([
             'password' => Hash::make($tempPassword),
-            'must_change_password' => true,
+            'must_change_password' => true, 
         ]);
 
         return back()->with('success', 'Password pelanggan berhasil direset menjadi password sementara.');

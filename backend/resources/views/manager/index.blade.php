@@ -43,15 +43,21 @@
                                 </tr>
                             </thead>
                             <tbody>
+                                @forelse($ingredients as $ing)
                                 <tr>
-                                    <td>Susu UHT</td>
-                                    <td>300</td>
-                                    <td>ml</td>
-                                    <td>50</td>
+                                    <td>{{ $ing->name }}</td>
+                                    <td>{{ $ing->stock }}</td>
+                                    <td>{{ $ing->unit }}</td>
+                                    <td>{{ $ing->minimum_stock }}</td>
                                     <td>
-                                        <button class="btn btn-sm btn-outline-secondary">Atur Min. Stok</button>
+                                        <!-- Tombol atau modal update minimum stok -->
                                     </td>
                                 </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">Belum ada data bahan baku.</td>
+                                </tr>
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
@@ -68,8 +74,10 @@
                             <div class="mb-3">
                                 <label class="form-label">Pilih Bahan</label>
                                 <select name="ingredient_id" class="form-select" required>
-                                    <option value="1">Susu UHT</option>
-                                    <option value="2">Biji Kopi Arabika</option>
+                                    <option value="">-- Pilih Bahan --</option>
+                                    @foreach($ingredients as $ing)
+                                        <option value="{{ $ing->id }}">{{ $ing->name }} ({{ $ing->unit }})</option>
+                                    @endforeach
                                 </select>
                             </div>
                             <div class="mb-3">

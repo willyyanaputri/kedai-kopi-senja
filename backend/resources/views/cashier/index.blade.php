@@ -42,28 +42,43 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <!-- Contoh looping data pesanan dari Controller -->
-                        {{-- @foreach($orders as $order) --}}
+                        @forelse($orders as $order)
                         <tr>
-                            <td>KS-20261113-1001</td>
-                            <td>3</td>
-                            <td>Rp 45.000</td>
-                            <td><span class="badge bg-warning text-dark">Baru</span></td>
+                            <td>{{ $order->order_code }}</td>
+                            <td>{{ $order->table_number }}</td>
+                            <td>Rp {{ number_format($order->total_amount, 0, ',', '.') }}</td>
                             <td>
-                                <!-- Tombol Ubah Status (Berjenjang) -->
-                                <form action="#" method="POST" class="d-inline">
-                                    @csrf
-                                    <input type="hidden" name="status" value="Diproses">
-                                    <button type="submit" class="btn btn-sm btn-primary">Proses</button>
-                                </form>
-                                <!-- Tombol Batalkan Pesanan (Hanya jika status Baru) -->
-                                <form action="#" method="POST" class="d-inline">
-                                    @csrf
-                                    <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Batalkan pesanan ini?')">Batalkan</button>
-                                </form>
+                                <span class="badge @if($order->status === 'Baru') bg-warning text-dark @elseif($order->status === 'Diproses') bg-primary @else bg-success @endif">
+                                    {{ $order->status }}
+                                </span>
+                            </td>
+                            <td>
+                                @if($order->status === 'Baru')
+                                    <form action="{{ url('/cashier/orders/' . $order->id . '/status') }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <input type="hidden" name="status" value="Diproses">
+                                        <button type="submit" class="btn btn-sm btn-primary">Proses</button>
+                                    </form>
+                                    <form action="{{ url('/cashier/orders/' . $order->id . '/cancel') }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Batalkan pesanan ini?')">Batalkan</button>
+                                    </form>
+                                @elseif($order->status === 'Diproses')
+                                    <form action="{{ url('/cashier/orders/' . $order->id . '/status') }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <input type="hidden" name="status" value="Selesai">
+                                        <button type="submit" class="btn btn-sm btn-success">Selesai</button>
+                                    </form>
+                                @else
+                                    <span class="text-muted">Selesai</span>
+                                @endif
                             </td>
                         </tr>
-                        {{-- @endforeach --}}
+                        @empty
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">Belum ada pesanan masuk.</td>
+                        </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
