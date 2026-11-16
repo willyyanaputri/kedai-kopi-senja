@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Web\CashierController;
 use App\Http\Controllers\Web\ManagerController;
 
@@ -21,3 +22,11 @@ Route::middleware(['auth', 'role:manajer'])->prefix('manager')->group(function (
     Route::patch('/ingredients/{id}/minimum-stock', [ManagerController::class, 'updateMinimumStock']);
     Route::get('/supplier/sync', [ManagerController::class, 'syncSupplierPrices']); // Sinkronisasi API Supplier
 });
+
+// --- RUTE LOGOUT ---
+Route::post('/logout', function () {
+    Auth::logout();
+    request()->session()->invalidate();
+    request()->session()->regenerateToken();
+    return redirect('/');
+})->name('logout');
