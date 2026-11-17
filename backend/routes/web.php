@@ -25,6 +25,14 @@ Route::post('/logout', function () {
 // --- RUTE KHUSUS KASIR ---
 Route::middleware(['auth', 'role:kasir'])->prefix('cashier')->group(function () {
     Route::get('/', [CashierController::class, 'index'])->name('cashier.index');
+    
+    // PENTING: Rute statis (/orders/create) harus DI ATAS rute dinamis (/orders/{id})
+    Route::get('/orders/create', [CashierController::class, 'createOrder'])->name('cashier.orders.create');
+    Route::post('/orders', [CashierController::class, 'storeOrder'])->name('cashier.orders.store');
+    
+    // Rute dinamis diletakkan di bawah rute statis
+    Route::get('/orders/{id}', [CashierController::class, 'showOrder']);
+
     Route::post('/orders/{id}/status', [CashierController::class, 'updateStatus']);
     Route::post('/orders/{id}/cancel', [CashierController::class, 'cancelOrder']);
     Route::post('/customers/{id}/reset-password', [CashierController::class, 'resetCustomerPassword']);
@@ -37,7 +45,5 @@ Route::middleware(['auth', 'role:manajer'])->prefix('manager')->group(function (
     Route::patch('/ingredients/{id}/minimum-stock', [ManagerController::class, 'updateMinimumStock']);
     Route::get('/supplier/sync', [ManagerController::class, 'syncSupplierPrices']);
     Route::patch('/menus/{id}/toggle-status', [ManagerController::class, 'toggleMenuStatus']);
-    
-    // RUTE BARU UNTUK PENYESUAIAN STOK (OPNAME FISIK)
     Route::post('/stock-adjustments', [ManagerController::class, 'storeStockAdjustment']);
 });

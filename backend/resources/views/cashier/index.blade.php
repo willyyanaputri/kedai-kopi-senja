@@ -41,6 +41,11 @@
 
         <div class="tab-content" id="cashierTabContent">
             <!-- Tab Daftar Pesanan -->
+            <!-- Letakkan tombol ini tepat di atas tabel daftar pesanan pada cashier/index.blade.php -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Daftar Pesanan Masuk</h5>
+                <a href="{{ route('cashier.orders.create') }}" class="btn btn-primary btn-sm">+ Buat Pesanan Baru (Offline)</a>
+            </div>
             <div class="tab-pane fade show active" id="orders" role="tabpanel">
                 <div class="card shadow-sm">
                     <div class="card-body">
@@ -66,6 +71,11 @@
                                         </span>
                                     </td>
                                     <td>
+                                        <!-- Tombol Lihat Rincian Struk -->
+                                        <button type="button" class="btn btn-sm btn-info text-white me-1" onclick="viewOrderReceipt({{ $order->id }})">
+                                            📄 Struk
+                                        </button>
+
                                         @if($order->status === 'Baru')
                                             <form action="{{ url('/cashier/orders/' . $order->id . '/status') }}" method="POST" class="d-inline">
                                                 @csrf
@@ -83,7 +93,7 @@
                                                 <button type="submit" class="btn btn-sm btn-success">Selesai</button>
                                             </form>
                                         @else
-                                            <span class="text-muted">Selesai</span>
+                                            <span class="text-muted small">Selesai</span>
                                         @endif
                                     </td>
                                 </tr>
@@ -136,7 +146,103 @@
         </div>
     </div>
 
+    <!-- Modal Bootstrap untuk Menampilkan Struk Rincian Pesanan -->
+    <div class="modal fade" id="receiptModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header bg-dark text-white">
+            <h5 class="modal-title">Struk Rincian Pesanan</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body" id="receiptContent">
+            <p class="text-center text-muted">Memuat data...</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Cetak Struk</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+    function viewOrderReceipt(orderId) {
+        var myModal = new bootstrap.Modal(document.getElementById('receiptModal'));
+        myModal.show();
+
+        document.getElementById('receiptContent').innerHTML = '<p class="text-center text-muted">Memuat data struk...</p>';
+
+        fetch('/cashier/orders/' + orderId)
+            .then(response => response.json())
+            .then(res => {
+                if (res.success) {
+                    let order = res.data;
+                    let itemsHtml = '';
+                    
+                    order.items.forEach(item => {
+                        itemsHtml += `
+                            <tr>
+                                <td>${item.menu ? item.menu.name : 'Menu Dihapus'} (${item.quantity}x)</td>
+                                <td class="text-end">Rp ${Number(item.subtotal_item).toLocaleString('id-ID')}</td>
+                            </tr>
+                        `;
+                    });
+
+                    let html = `
+                        <div class="text-center mb-3">
+                            <h4 class="fw-bold mb-0">Kedai Kopi Senja</h4>
+                            <p class="text-muted small">Kode Pesanan: ${order.order_code}</p>
+                        </div>
+                        <hr>
+                        <div class="small mb-2">
+                            <div><strong>No. Meja:</strong> ${order.table_number}</div>
+                            <div><strong>Metode Bayar:</strong> ${order.payment_method}</div>
+                            <div><strong>Status:</strong> <span class="badge bg-secondary">${order.status}</span></div>
+                            <div><strong>Waktu:</strong> ${order.created_at}</div>
+                        </div>
+                        <table class="table table-sm mt-3">
+                            <thead>
+                                <tr>
+                                    <th>Item (Porsi)</th>
+                                    <th class="text-end">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${itemsHtml}
+                            </tbody>
+                        </table>
+                        <hr>
+                        <div class="small">
+                            <div class="d-flex justify-content-between">
+                                <span>Subtotal</span>
+                                <span>Rp ${Number(order.subtotal).toLocaleString('id-ID')}</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Biaya Layanan (5%)</span>
+                                <span>Rp ${Number(order.service_charge).toLocaleString('id-ID')}</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Pajak (10%)</span>
+                                <span>Rp ${Number(order.tax).toLocaleString('id-ID')}</span>
+                            </div>
+                            <div class="d-flex justify-content-between fw-bold mt-2 fs-6 border-top pt-2">
+                                <span>Total Akhir</span>
+                                <span>Rp ${Number(order.total_amount).toLocaleString('id-ID')}</span>
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('receiptContent').innerHTML = html;
+                } else {
+                    document.getElementById('receiptContent').innerHTML = '<p class="text-danger text-center">Gagal memuat rincian pesanan.</p>';
+                }
+            })
+            .catch(err => {
+                document.getElementById('receiptContent').innerHTML = '<p class="text-danger text-center">Terjadi kesalahan koneksi.</p>';
+            });
+    }
+    </script>
 </body>
 </html>
