@@ -4,262 +4,363 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Manajer - Kedai Kopi Senja</title>
+    <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar-coffee {
+            background-color: #2c1e1a !important;
+        }
+        .card {
+            border: none;
+            border-radius: 0.75rem;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            margin-bottom: 1.5rem;
+        }
+        .card-header {
+            background-color: #fff;
+            border-bottom: 1px solid rgba(0,0,0,.05);
+            font-weight: 600;
+            padding: 1rem 1.25rem;
+            border-top-left-radius: 0.75rem !important;
+            border-top-right-radius: 0.75rem !important;
+        }
+        .btn-coffee {
+            background-color: #3b2314;
+            color: #fff;
+        }
+        .btn-coffee:hover {
+            background-color: #27170c;
+            color: #fff;
+        }
+        .table tr {
+            vertical-align: middle;
+        }
+    </style>
 </head>
-<body class="bg-light">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-secondary">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="#">Manajer | Kedai Kopi Senja</a>
+<body>
+    <!-- Navbar Modern -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-coffee shadow-sm py-3">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="bi bi-cup-hot-fill text-warning me-2"></i>Kedai Kopi Senja <span class="badge bg-light text-dark ms-2 fs-6">Manajer</span>
+            </a>
             <form action="{{ route('logout') }}" method="POST" class="d-inline">
                 @csrf
-                <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+                <button type="submit" class="btn btn-outline-light btn-sm px-3 rounded-pill">
+                    <i class="bi bi-box-arrow-right me-1"></i> Logout
+                </button>
             </form>
         </div>
     </nav>
 
-    <div class="container my-4">
-        <h2>Panel Kontrol Manajer</h2>
-        <p class="text-muted">Kelola inventaris bahan baku, pembelian stok, resep, HPP/margin, dan sinkronisasi supplier eksternal.</p>
+    <div class="container-fluid px-4 my-4">
+        <!-- Header Halaman -->
+        <div class="row mb-4 align-items-center">
+            <div class="col-md-8">
+                <h2 class="fw-bold text-dark mb-1">Panel Kontrol Manajer</h2>
+                <p class="text-muted mb-0">Kelola inventaris bahan baku, pembelian stok, resep, HPP/margin, dan sinkronisasi supplier eksternal.</p>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <!-- Tombol Sinkronisasi Supplier API -->
+                <a href="/manager/supplier/sync" class="btn btn-success shadow-sm px-3">
+                    <i class="bi bi-arrow-repeat me-1"></i> Tarik Harga Supplier API
+                </a>
+            </div>
+        </div>
 
+        <!-- Notifikasi Flash Message -->
         @if(session('success'))
-            <div class="alert alert-success">{{ session('success') }}</div>
+            <div class="alert alert-success alert-dismissible fade show shadow-sm border-0" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i> {{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
         @endif
         @if(session('error'))
-            <div class="alert alert-danger">{{ session('error') }}</div>
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ session('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
         @endif
-
-        <!-- Tombol Sinkronisasi Supplier API -->
-        <div class="mb-4">
-            <a href="/manager/supplier/sync" class="btn btn-success">🔄 Tarik Harga Terbaru dari Supplier API</a>
-        </div>
 
         <div class="row">
             <!-- Kolom Kiri: Tabel Inventaris, Menu, Laporan, & Riwayat Log -->
             <div class="col-lg-8">
+                
                 <!-- Tabel Bahan Baku & Minimum Stok -->
-                <div class="card shadow-sm mb-4">
-                    <div class="card-header bg-dark text-white">Inventaris Bahan & Batas Minimum</div>
-                    <div class="card-body">
-                        <table class="table table-sm table-striped align-middle">
-                            <thead>
-                                <tr>
-                                    <th>Nama Bahan</th>
-                                    <th>Stok</th>
-                                    <th>Satuan</th>
-                                    <th>Min. Stok</th>
-                                    <th>Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($ingredients as $ing)
-                                <tr class="{{ $ing->stock <= $ing->minimum_stock ? 'table-danger' : '' }}">
-                                    <td>{{ $ing->name }}</td>
-                                    <td>{{ $ing->stock }}</td>
-                                    <td>{{ $ing->unit }}</td>
-                                    <td>{{ $ing->minimum_stock }}</td>
-                                    <td>
-                                        <!-- Form Update Minimum Stok -->
-                                        <form action="{{ url('/manager/ingredients/' . $ing->id . '/minimum-stock') }}" method="POST" class="d-flex gap-1">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="number" step="0.01" name="minimum_stock" value="{{ $ing->minimum_stock }}" class="form-control form-control-sm" style="width: 80px;" required>
-                                            <button type="submit" class="btn btn-outline-dark btn-sm">Set</button>
-                                        </form>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="5" class="text-center text-muted">Belum ada data bahan baku.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white text-dark d-flex align-items-center">
+                        <i class="bi bi-boxes text-primary me-2 fs-5"></i>
+                        <span>Inventaris Bahan & Batas Minimum</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle px-3">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Nama Bahan</th>
+                                        <th>Stok</th>
+                                        <th>Satuan</th>
+                                        <th>Min. Stok</th>
+                                        <th class="pe-3">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($ingredients as $ing)
+                                    <tr class="{{ $ing->stock <= $ing->minimum_stock ? 'table-danger' : '' }}">
+                                        <td class="ps-3 fw-semibold">{{ $ing->name }}</td>
+                                        <td>
+                                            <span class="{{ $ing->stock <= $ing->minimum_stock ? 'text-danger fw-bold' : '' }}">
+                                                {{ $ing->stock }}
+                                            </span>
+                                        </td>
+                                        <td><span class="badge bg-secondary bg-opacity-10 text-secondary">{{ $ing->unit }}</span></td>
+                                        <td>{{ $ing->minimum_stock }}</td>
+                                        <td class="pe-3">
+                                            <!-- Form Update Minimum Stok -->
+                                            <form action="{{ url('/manager/ingredients/' . $ing->id . '/minimum-stock') }}" method="POST" class="d-flex gap-1">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="number" step="0.01" name="minimum_stock" value="{{ $ing->minimum_stock }}" class="form-control form-control-sm" style="width: 80px;" required>
+                                                <button type="submit" class="btn btn-outline-dark btn-sm" title="Simpan Batas Minimum">Set</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-3">Belum ada data bahan baku.</td>
+                                    </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Laporan: Daftar Bahan Menipis -->
-                <div class="card shadow-sm mb-4 border-danger">
-                    <div class="card-header bg-danger text-white">⚠️ Laporan Daftar Bahan Menipis</div>
-                    <div class="card-body">
-                        <table class="table table-sm table-striped align-middle">
-                            <thead>
-                                <tr>
-                                    <th>Nama Bahan</th>
-                                    <th>Stok Saat Ini</th>
-                                    <th>Batas Minimum</th>
-                                    <th>Satuan</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($lowStockIngredients ?? [] as $low)
-                                <tr class="table-danger">
-                                    <td>{{ $low->name }}</td>
-                                    <td><strong>{{ $low->stock }}</strong></td>
-                                    <td>{{ $low->minimum_stock }}</td>
-                                    <td>{{ $low->unit }}</td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="4" class="text-center text-muted">Aman! Tidak ada bahan yang menipis di bawah batas minimum.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                <div class="card shadow-sm border-danger border-opacity-25">
+                    <div class="card-header bg-danger bg-opacity-10 text-danger d-flex align-items-center">
+                        <i class="bi bi-exclamation-octagon-fill me-2 fs-5"></i>
+                        <span class="fw-bold">Laporan Daftar Bahan Menipis</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Nama Bahan</th>
+                                        <th>Stok Saat Ini</th>
+                                        <th>Batas Minimum</th>
+                                        <th class="pe-3">Satuan</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($lowStockIngredients ?? [] as $low)
+                                    <tr class="table-danger">
+                                        <td class="ps-3 fw-semibold">{{ $low->name }}</td>
+                                        <td><strong class="text-danger">{{ $low->stock }}</strong></td>
+                                        <td>{{ $low->minimum_stock }}</td>
+                                        <td class="pe-3"><span class="badge bg-danger text-white">{{ $low->unit }}</span></td>
+                                    </tr>
+                                    @empty
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-3">
+                                            <i class="bi bi-check-circle text-success me-1"></i> Aman! Tidak ada bahan yang menipis di bawah batas minimum.
+                                        </td>
+                                    </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Tabel Menu, HPP, & Margin -->
-                <div class="card shadow-sm mb-4">
-                    <div class="card-header bg-dark text-white">Daftar Menu, HPP, & Margin Keuntungan</div>
-                    <div class="card-body">
-                        <table class="table table-sm table-striped align-middle">
-                            <thead>
-                                <tr>
-                                    <th>Nama Menu</th>
-                                    <th>Harga Jual</th>
-                                    <th>HPP</th>
-                                    <th>Margin (%)</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($menus ?? [] as $menu)
-                                <tr>
-                                    <td>{{ $menu->name }}</td>
-                                    <td>Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
-                                    <td>Rp {{ number_format($menu->calculateHpp(), 0, ',', '.') }}</td>
-                                    <td>{{ number_format($menu->calculateMarginPercentage(), 1) }}%</td>
-                                    <td>
-                                        <!-- Form Toggle Status Menu -->
-                                        <form action="{{ url('/manager/menus/' . $menu->id . '/toggle-status') }}" method="POST" class="d-inline">
-                                            @csrf
-                                            @method('PATCH')
-                                            <button type="submit" class="btn btn-sm {{ $menu->is_active ? 'btn-success' : 'btn-secondary' }}">
-                                                {{ $menu->is_active ? 'Aktif' : 'Nonaktif' }}
-                                            </button>
-                                        </form>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="5" class="text-center text-muted">Belum ada data menu.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white text-dark d-flex align-items-center">
+                        <i class="bi bi-journal-text text-success me-2 fs-5"></i>
+                        <span>Daftar Menu, HPP, & Margin Keuntungan</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Nama Menu</th>
+                                        <th>Harga Jual</th>
+                                        <th>HPP</th>
+                                        <th>Margin (%)</th>
+                                        <th class="pe-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($menus ?? [] as $menu)
+                                    <tr>
+                                        <td class="ps-3 fw-semibold">{{ $menu->name }}</td>
+                                        <td>Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
+                                        <td class="text-muted">Rp {{ number_format($menu->calculateHpp(), 0, ',', '.') }}</td>
+                                        <td>
+                                            <span class="badge bg-success bg-opacity-10 text-success fw-bold">
+                                                {{ number_format($menu->calculateMarginPercentage(), 1) }}%
+                                            </span>
+                                        </td>
+                                        <td class="pe-3">
+                                            <!-- Form Toggle Status Menu -->
+                                            <form action="{{ url('/manager/menus/' . $menu->id . '/toggle-status') }}" method="POST" class="d-inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="btn btn-sm {{ $menu->is_active ? 'btn-success' : 'btn-secondary' }}">
+                                                    {{ $menu->is_active ? 'Aktif' : 'Nonaktif' }}
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    @empty
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-3">Belum ada data menu.</td>
+                                    </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Laporan: Rekapitulasi Penjualan per Menu -->
-                <div class="card shadow-sm mb-4">
-                    <div class="card-header bg-success text-white">📊 Laporan Penjualan per Menu</div>
-                    <div class="card-body">
-                        <table class="table table-sm table-striped align-middle">
-                            <thead>
-                                <tr>
-                                    <th>Nama Menu</th>
-                                    <th>Total Porsi Terjual</th>
-                                    <th>Total Pendapatan Kotor</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($salesReport ?? [] as $sale)
-                                <tr>
-                                    <td>{{ $sale->menu->name ?? 'Menu Dihapus' }}</td>
-                                    <td>{{ $sale->total_qty }} porsi</td>
-                                    <td>Rp {{ number_format($sale->total_revenue, 0, ',', '.') }}</td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="3" class="text-center text-muted">Belum ada transaksi penjualan yang tercatat.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white text-dark d-flex align-items-center">
+                        <i class="bi bi-bar-chart-fill text-success me-2 fs-5"></i>
+                        <span>Laporan Penjualan per Menu</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Nama Menu</th>
+                                        <th>Total Porsi Terjual</th>
+                                        <th class="pe-3">Total Pendapatan Kotor</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($salesReport ?? [] as $sale)
+                                    <tr>
+                                        <td class="ps-3 fw-semibold">{{ $sale->menu->name ?? 'Menu Dihapus' }}</td>
+                                        <td>{{ $sale->total_qty }} porsi</td>
+                                        <td class="pe-3 fw-bold text-success">Rp {{ number_format($sale->total_revenue, 0, ',', '.') }}</td>
+                                    </tr>
+                                    @empty
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-3">Belum ada transaksi penjualan yang tercatat.</td>
+                                    </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Riwayat Pembelian Stok Masuk -->
-                <div class="card shadow-sm mb-4">
-                    <div class="card-header bg-primary text-white">Riwayat Log Pembelian Stok Masuk</div>
-                    <div class="card-body">
-                        <table class="table table-sm table-striped align-middle">
-                            <thead>
-                                <tr>
-                                    <th>Tanggal Beli</th>
-                                    <th>Bahan</th>
-                                    <th>Jumlah</th>
-                                    <th>Dicatat Oleh</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($stockPurchases ?? [] as $purchase)
-                                <tr>
-                                    <td>{{ \Carbon\Carbon::parse($purchase->purchase_date)->format('d/m/Y') }}</td>
-                                    <td>{{ $purchase->ingredient->name ?? '-' }}</td>
-                                    <td>{{ $purchase->amount }} {{ $purchase->ingredient->unit ?? '' }}</td>
-                                    <td>{{ $purchase->user->name ?? '-' }}</td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="4" class="text-center text-muted">Belum ada riwayat pembelian stok.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white text-dark d-flex align-items-center">
+                        <i class="bi bi-clock-history text-primary me-2 fs-5"></i>
+                        <span>Riwayat Log Pembelian Stok Masuk</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Tanggal Beli</th>
+                                        <th>Bahan</th>
+                                        <th>Jumlah</th>
+                                        <th class="pe-3">Dicatat Oleh</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($stockPurchases ?? [] as $purchase)
+                                    <tr>
+                                        <td class="ps-3">{{ \Carbon\Carbon::parse($purchase->purchase_date)->format('d/m/Y') }}</td>
+                                        <td class="fw-semibold">{{ $purchase->ingredient->name ?? '-' }}</td>
+                                        <td>{{ $purchase->amount }} {{ $purchase->ingredient->unit ?? '' }}</td>
+                                        <td class="pe-3"><span class="badge bg-light text-dark border">{{ $purchase->user->name ?? '-' }}</span></td>
+                                    </tr>
+                                    @empty
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-3">Belum ada riwayat pembelian stok.</td>
+                                    </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
                 <!-- Riwayat Penyesuaian Stok / Opname Fisik -->
-                <div class="card shadow-sm mb-4">
-                    <div class="card-header bg-secondary text-white">Riwayat Penyesuaian Stok / Opname Fisik</div>
-                    <div class="card-body">
-                        <table class="table table-sm table-striped align-middle">
-                            <thead>
-                                <tr>
-                                    <th>Waktu</th>
-                                    <th>Bahan</th>
-                                    <th>Jenis</th>
-                                    <th>Jumlah</th>
-                                    <th>Alasan</th>
-                                    <th>Oleh</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($stockAdjustments ?? [] as $adj)
-                                <tr>
-                                    <td>{{ $adj->created_at->format('d/m/Y H:i') }}</td>
-                                    <td>{{ $adj->ingredient->name ?? '-' }}</td>
-                                    <td>
-                                        <span class="badge {{ $adj->type === 'Tambah' ? 'bg-success' : 'bg-danger' }}">
-                                            {{ $adj->type }}
-                                        </span>
-                                    </td>
-                                    <td>{{ $adj->amount }} {{ $adj->ingredient->unit ?? '' }}</td>
-                                    <td>{{ $adj->reason }}</td>
-                                    <td>{{ $adj->user->name ?? '-' }}</td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted">Belum ada riwayat penyesuaian stok.</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white text-dark d-flex align-items-center">
+                        <i class="bi bi-sliders text-secondary me-2 fs-5"></i>
+                        <span>Riwayat Penyesuaian Stok / Opname Fisik</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3">Waktu</th>
+                                        <th>Bahan</th>
+                                        <th>Jenis</th>
+                                        <th>Jumlah</th>
+                                        <th>Alasan</th>
+                                        <th class="pe-3">Oleh</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($stockAdjustments ?? [] as $adj)
+                                    <tr>
+                                        <td class="ps-3 text-muted small">{{ $adj->created_at->format('d/m/Y H:i') }}</td>
+                                        <td class="fw-semibold">{{ $adj->ingredient->name ?? '-' }}</td>
+                                        <td>
+                                            <span class="badge {{ $adj->type === 'Tambah' ? 'bg-success' : 'bg-danger' }}">
+                                                {{ $adj->type }}
+                                            </span>
+                                        </td>
+                                        <td>{{ $adj->amount }} {{ $adj->ingredient->unit ?? '' }}</td>
+                                        <td class="small text-muted">{{ $adj->reason }}</td>
+                                        <td class="pe-3"><span class="badge bg-light text-dark border">{{ $adj->user->name ?? '-' }}</span></td>
+                                    </tr>
+                                    @empty
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-3">Belum ada riwayat penyesuaian stok.</td>
+                                    </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
+
             </div>
 
             <!-- Kolom Kanan: Form Pembelian & Form Penyesuaian Stok -->
             <div class="col-lg-4">
+                
                 <!-- Form Pencatatan Pembelian Stok Masuk -->
-                <div class="card shadow-sm mb-4">
-                    <div class="card-header bg-primary text-white">Catat Pembelian Stok Masuk</div>
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white d-flex align-items-center">
+                        <i class="bi bi-cart-plus-fill me-2"></i>
+                        <span>Catat Pembelian Stok Masuk</span>
+                    </div>
                     <div class="card-body">
                         <form action="{{ url('/manager/stock-purchases') }}" method="POST">
                             @csrf
                             <div class="mb-3">
-                                <label class="form-label">Pilih Bahan</label>
+                                <label class="form-label small fw-bold text-secondary">Pilih Bahan</label>
                                 <select name="ingredient_id" class="form-select" required>
                                     <option value="">-- Pilih Bahan --</option>
                                     @foreach($ingredients as $ing)
@@ -268,26 +369,31 @@
                                 </select>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label">Jumlah Pembelian</label>
-                                <input type="number" step="0.01" name="amount" class="form-control" required>
+                                <label class="form-label small fw-bold text-secondary">Jumlah Pembelian</label>
+                                <input type="number" step="0.01" name="amount" class="form-control" placeholder="Contoh: 100" required>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label">Tanggal Pembelian</label>
+                                <label class="form-label small fw-bold text-secondary">Tanggal Pembelian</label>
                                 <input type="date" name="purchase_date" class="form-control" value="{{ date('Y-m-d') }}" required>
                             </div>
-                            <button type="submit" class="btn btn-primary w-100">Simpan Pembelian</button>
+                            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold shadow-sm">
+                                <i class="bi bi-save me-1"></i> Simpan Pembelian
+                            </button>
                         </form>
                     </div>
                 </div>
 
                 <!-- Form Penyesuaian Stok / Opname Fisik -->
-                <div class="card shadow-sm mb-4">
-                    <div class="card-header bg-warning text-dark">Form Penyesuaian Stok (Opname)</div>
+                <div class="card shadow-sm border-warning border-opacity-50">
+                    <div class="card-header bg-warning text-dark d-flex align-items-center">
+                        <i class="bi bi-tools me-2"></i>
+                        <span class="fw-bold">Form Penyesuaian Stok (Opname)</span>
+                    </div>
                     <div class="card-body">
                         <form action="{{ url('/manager/stock-adjustments') }}" method="POST">
                             @csrf
                             <div class="mb-3">
-                                <label class="form-label">Pilih Bahan</label>
+                                <label class="form-label small fw-bold text-secondary">Pilih Bahan</label>
                                 <select name="ingredient_id" class="form-select" required>
                                     <option value="">-- Pilih Bahan --</option>
                                     @foreach($ingredients as $ing)
@@ -296,28 +402,32 @@
                                 </select>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label">Jenis Penyesuaian</label>
+                                <label class="form-label small fw-bold text-secondary">Jenis Penyesuaian</label>
                                 <select name="type" class="form-select" required>
                                     <option value="Tambah">Tambah Stok (Kelebihan/Koreksi)</option>
                                     <option value="Kurang">Kurangi Stok (Rusak/Basi/Tumpah)</option>
                                 </select>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label">Jumlah Penyesuaian</label>
-                                <input type="number" step="0.01" name="amount" class="form-control" placeholder="Contoh: 50" required>
+                                <label class="form-label small fw-bold text-secondary">Jumlah Penyesuaian</label>
+                                <input type="number" step="0.01" name="amount" class="form-control" placeholder="Contoh: 5" required>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label">Alasan Penyesuaian</label>
+                                <label class="form-label small fw-bold text-secondary">Alasan Penyesuaian</label>
                                 <textarea name="reason" class="form-control" rows="2" placeholder="Contoh: Susu basi / Opname fisik" required></textarea>
                             </div>
-                            <button type="submit" class="btn btn-warning text-dark w-100 fw-bold">Simpan Penyesuaian</button>
+                            <button type="submit" class="btn btn-warning text-dark w-100 py-2 fw-bold shadow-sm">
+                                <i class="bi bi-check2-circle me-1"></i> Simpan Penyesuaian
+                            </button>
                         </form>
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
 
+    <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

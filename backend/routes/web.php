@@ -19,7 +19,9 @@ Route::post('/logout', function () {
     Auth::logout();
     request()->session()->invalidate();
     request()->session()->regenerateToken();
-    return redirect('/');
+    
+    // Diperbarui agar langsung mengarah ke halaman login
+    return redirect()->route('login');
 })->name('logout');
 
 // --- RUTE KHUSUS KASIR ---
