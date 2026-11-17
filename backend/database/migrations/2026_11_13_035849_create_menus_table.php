@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('name'); // Nama menu (misal: Latte)
             $table->string('category'); // Kategori menu (Kopi, Non-Kopi, dll.)
             $table->decimal('price', 12, 2); // Harga jual menu
-            $table->boolean('is_active')->default(true); // Status aktif, manajer bisa menonaktifkan menu[cite: 32]
+            $table->boolean('is_active')->default(true); // Status aktif menu
             $table->timestamps();
         });
     }

@@ -14,41 +14,38 @@ class InitialDataSeeder extends Seeder
 {
     public function run(): void
     {
-        // Gunakan transaksi database agar proses impor aman (atomik)
         DB::transaction(function () {
             
-            // 1. IMPOR DAN NORMALISASI BAHAN (ingredients.csv)
+            // 1. IMPOR BAHAN (bahan.csv)
             $bahanPath = database_path('csv/bahan.csv');
             if (File::exists($bahanPath)) {
                 $rows = $this->readCsv($bahanPath);
 
                 foreach ($rows as $row) {
-                    // Ambil data dari kolom CSV (sesuaikan nama kolom dengan file dari klien)
                     $name = trim($row['nama_bahan'] ?? $row['name'] ?? '');
                     $rawUnit = strtolower(trim($row['satuan'] ?? $row['unit'] ?? ''));
-                    $stock = floatval($row['stok'] ?? $row['stock'] ?? 0);
-                    $costPrice = floatval($row['harga'] ?? $row['cost_price'] ?? 0);
+                    $stock = floatval($row['stok_awal'] ?? $row['stok'] ?? $row['stock'] ?? 0);
+                    $costPrice = floatval($row['harga_per_satuan'] ?? $row['harga'] ?? $row['cost_price'] ?? 0);
 
-                    // Normalisasi Satuan dan Konversi Nilai (Aturan Butir 10)
+                    if (empty($name)) continue;
+
                     $unit = $rawUnit;
                     if ($rawUnit === 'kg') {
                         $unit = 'g';
-                        $stock = $stock * 1000;          // Konversi kilogram ke gram
-                        $costPrice = $costPrice / 1000;   // Harga per kg diubah jadi harga per gram
+                        $stock = $stock * 1000;
+                        $costPrice = $costPrice / 1000;
                     } elseif ($rawUnit === 'liter' || $rawUnit === 'l') {
                         $unit = 'ml';
-                        $stock = $stock * 1000;          // Konversi liter ke mililiter
-                        $costPrice = $costPrice / 1000;   // Harga per liter diubah jadi harga per ml
+                        $stock = $stock * 1000;
+                        $costPrice = $costPrice / 1000;
                     }
-                    // Jika satuannya sudah 'g', 'ml', atau 'pcs', dibiarkan apa adanya
 
-                    // Simpan ke database dengan batas minimum awal = 0 (sesuai aturan soal)
                     Ingredient::updateOrCreate(
                         ['name' => $name],
                         [
                             'unit' => $unit,
                             'stock' => $stock,
-                            'minimum_stock' => 0, // Batas minimum awal 0
+                            'minimum_stock' => 0,
                             'cost_price' => $costPrice,
                             'last_price_update' => now(),
                         ]
@@ -56,67 +53,108 @@ class InitialDataSeeder extends Seeder
                 }
             }
 
-            // 2. IMPOR MENU (menus.csv)
+            // 2. IMPOR MENU (menu.csv)
+            // Kita simpan mapping kode_menu (misal: MNU-001) ke ID menu di database
+            $menuCodeMap = [];
             $menuPath = database_path('csv/menu.csv');
             if (File::exists($menuPath)) {
                 $rows = $this->readCsv($menuPath);
 
-                foreach ($rows as $row) {
-                    Menu::updateOrCreate(
-                        ['name' => trim($row['nama_menu'] ?? $row['name'] ?? '')],
+                foreach ($rows as $index => $row) {
+                    $code = trim($row['kode'] ?? $row['code'] ?? 'MNU-'.($index+1));
+                    $menuName = trim($row['nama_menu'] ?? $row['name'] ?? '');
+                    $category = trim($row['kategori'] ?? $row['category'] ?? 'Umum');
+                    $price = floatval($row['harga_jual'] ?? $row['price'] ?? 0);
+
+                    if (empty($menuName)) continue;
+
+                    $menu = Menu::updateOrCreate(
+                        ['name' => $menuName],
                         [
-                            'category' => trim($row['kategori'] ?? $row['category'] ?? 'Umum'),
-                            'price' => floatval($row['harga_jual'] ?? $row['price'] ?? 0),
+                            'category' => $category,
+                            'price' => $price,
                             'is_active' => true,
                         ]
                     );
+
+                    // Petakan kode menu (misal MNU-001) ke ID database menu tersebut
+                    $menuCodeMap[strtoupper($code)] = $menu->id;
+                    // Jaga-jaga jika di resep langsung mencantumkan nomor urut ID atau nama menu
+                    $menuCodeMap[strtoupper($menuName)] = $menu->id;
                 }
             }
 
-            // 3. IMPOR RESEP & PENANGANAN TYPO (resep.csv)
+            // 3. IMPOR RESEP (resep.csv dengan format: kode_menu,nama_bahan,takaran,satuan)
             $resepPath = database_path('csv/resep.csv');
             if (File::exists($resepPath)) {
                 $rows = $this->readCsv($resepPath);
-                $allIngredients = Ingredient::all(); // Ambil seluruh bahan yang sudah diimpor
+                $allIngredients = Ingredient::all();
 
                 foreach ($rows as $row) {
-                    $menuName = trim($row['nama_menu'] ?? $row['menu_name'] ?? '');
-                    $rawIngredientName = trim($row['nama_bahan'] ?? $row['ingredient_name'] ?? '');
-                    $amount = floatval($row['takaran'] ?? $row['amount'] ?? 0);
+                    // Sesuai informasi Anda: kode_menu, nama_bahan, takaran, satuan
+                    $menuCodeOrName = trim($row['kode_menu'] ?? $row['kode'] ?? $row[0] ?? '');
+                    $rawIngredientName = trim($row['nama_bahan'] ?? $row['bahan'] ?? $row[1] ?? '');
+                    $amount = floatval($row['takaran'] ?? $row['amount'] ?? $row[2] ?? 0);
 
-                    $menu = Menu::where('name', $menuName)->first();
-                    if (!$menu) continue; // Jika menu tidak ditemukan, lewati
+                    if (empty($menuCodeOrName) || empty($rawIngredientName)) continue;
 
-                    // Logika Pencocokan Bahan & Penanganan Typo
+                    // Cari ID menu berdasarkan mapping kode menu atau nama menu
+                    $menuId = $menuCodeMap[strtoupper($menuCodeOrName)] ?? null;
+                    
+                    if (!$menuId) {
+                        // Coba cari langsung ke database jika belum terpetakan
+                        $menu = Menu::where('id', $menuCodeOrName)
+                            ->orWhere('name', 'LIKE', "%{$menuCodeOrName}%")
+                            ->first();
+                        $menuId = $menu?->id;
+                    }
+
+                    if (!$menuId) continue;
+
+                    // Cocokkan bahan baku (termasuk penanganan typo)
                     $matchedIngredient = $this->resolveIngredientTypo($rawIngredientName, $allIngredients);
 
                     if ($matchedIngredient) {
-                        // Jika bahan dikenal (atau berhasil dicocokkan dari typo), masukkan ke resep
                         Recipe::updateOrCreate(
                             [
-                                'menu_id' => $menu->id,
+                                'menu_id' => $menuId,
                                 'ingredient_id' => $matchedIngredient->id,
                             ],
                             ['amount' => $amount]
                         );
                     }
-                    // Aturan Soal: Bahan yang sama sekali tidak terdaftar dan tidak bisa dicocokkan, tidak diimpor.
                 }
             }
         });
     }
 
     /**
-     * Helper untuk membaca file CSV menjadi array asosiatif
+     * Helper pembaca CSV yang mendeteksi delimiter otomatis (koma / titik koma)
      */
     private function readCsv(string $path): array
     {
         $data = [];
         if (($handle = fopen($path, 'r')) !== FALSE) {
-            $header = fgetcsv($handle, 1000, ','); // Ambil baris pertama sebagai header
-            while (($row = fgetcsv($handle, 1000, ',')) !== FALSE) {
-                if (count($header) === count($row)) {
-                    $data[] = array_combine($header, $row);
+            $firstLine = fgets($handle);
+            rewind($handle);
+
+            $delimiter = (substr_count($firstLine, ';') > substr_count($firstLine, ',')) ? ';' : ',';
+
+            $rawHeader = fgetcsv($handle, 1000, $delimiter); 
+            if ($rawHeader) {
+                $header = array_map(fn($h) => trim(strtolower(preg_replace('/[\x{200b}-\x{200d}\x{feff}]/u', '', $h))), $rawHeader);
+                
+                while (($row = fgetcsv($handle, 1000, $delimiter)) !== FALSE) {
+                    if (!empty(array_filter($row))) {
+                        $cleanedRow = array_map('trim', $row);
+                        // Gabungkan bentuk asosiatif (berdasarkan header) dan indeks numerik
+                        $combined = $cleanedRow;
+                        if (count($header) === count($cleanedRow)) {
+                            $assoc = array_combine($header, $cleanedRow);
+                            $combined = array_merge($combined, $assoc);
+                        }
+                        $data[] = $combined;
+                    }
                 }
             }
             fclose($handle);
@@ -124,23 +162,16 @@ class InitialDataSeeder extends Seeder
         return $data;
     }
 
-    /**
-     * Helper untuk mencocokkan nama bahan yang salah ketik (typo) ke bahan yang valid
-     *
-     * @param Collection<int, Ingredient> $validIngredients
-     */
     private function resolveIngredientTypo(string $rawName, Collection $validIngredients): ?Ingredient
     {
         $rawLower = strtolower(trim($rawName));
 
-        // 1. Cek kecocokan persis (exact match)
         foreach ($validIngredients as $ing) {
-            if (strtolower($ing->name) === $rawLower) {
+            if (strtolower(trim($ing->name)) === $rawLower) {
                 return $ing;
             }
         }
 
-        // 2. Kamus Pemetaan Manual untuk Typo yang Sering Terjadi (Mapping Kasus Khusus)
         $typoMapping = [
             'susu uht' => 'Susu UHT',
             'susu' => 'Susu UHT',
@@ -152,24 +183,23 @@ class InitialDataSeeder extends Seeder
 
         if (array_key_exists($rawLower, $typoMapping)) {
             foreach ($validIngredients as $ing) {
-                if (strtolower($ing->name) === strtolower($typoMapping[$rawLower])) {
+                if (strtolower(trim($ing->name)) === strtolower($typoMapping[$rawLower])) {
                     return $ing;
                 }
             }
         }
 
-        // 3. Pencocokan Menggunakan Algoritma Kemiripan Teks (Similar Text / Levenshtein)
         $bestMatch = null;
         $highestSimilarity = 0;
 
         foreach ($validIngredients as $ing) {
-            similar_text($rawLower, strtolower($ing->name), $percent);
-            if ($percent > $highestSimilarity && $percent >= 80) { // Toleransi kemiripan minimal 80%
+            similar_text($rawLower, strtolower(trim($ing->name)), $percent);
+            if ($percent > $highestSimilarity && $percent >= 70) {
                 $highestSimilarity = $percent;
                 $bestMatch = $ing;
             }
         }
 
-        return $bestMatch; // Mengembalikan bahan yang paling mirip, atau null jika tidak dikenal
+        return $bestMatch;
     }
 }

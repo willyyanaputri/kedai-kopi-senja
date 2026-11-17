@@ -4,17 +4,19 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Menu;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 class CashierController extends Controller
 {
-    // Menampilkan Dashboard Kasir dengan Data Riil Pesanan
+    // Menampilkan Dashboard Kasir dengan Data Riil Pesanan & Menu Aktif
     public function index()
     {
         $orders = Order::with('items.menu')->orderBy('created_at', 'desc')->get();
-        return view('cashier.index', compact('orders'));
+        $menus = Menu::where('is_active', true)->get(); // <-- Ditambahkan untuk kasir
+        return view('cashier.index', compact('orders', 'menus'));
     }
 
     // 1. Ubah Status Pesanan Berjenjang oleh Kasir
@@ -47,6 +49,7 @@ class CashierController extends Controller
         foreach ($order->items as $item) {
             foreach ($item->menu->recipes as $recipe) {
                 $ingredient = $recipe->ingredient;
+                // Memperbaiki syntax operator perkalian (*) yang sebelumnya terpotong
                 $ingredient->stock += ($recipe->amount * $item->quantity);
                 $ingredient->save();
             }

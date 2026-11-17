@@ -20,15 +20,20 @@ class Menu extends Model
     {
         $hpp = 0;
         foreach ($this->recipes as $recipe) {
-            // HPP = jumlah takaran resep * harga beli bahan per satuan dasar
-            $hpp += $recipe->amount * $recipe->ingredient->cost_price;
+            if ($recipe->ingredient) {
+                // HPP = jumlah takaran resep * harga beli bahan per satuan dasar
+                $hpp += $recipe->amount * $recipe->ingredient->cost_price;
+            }
         }
         return $hpp;
     }
 
-    // Logika untuk menghitung Margin (Harga Jual - HPP)
-    public function calculateMargin(): float
+    // Logika untuk menghitung Margin dalam bentuk persentase (%)
+    public function calculateMarginPercentage(): float
     {
-        return $this->price - $this->calculateHpp();
+        $hpp = $this->calculateHpp();
+        if ($this->price <= 0) return 0;
+
+        return (($this->price - $hpp) / $this->price) * 100;
     }
 }

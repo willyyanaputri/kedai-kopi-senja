@@ -36,4 +36,8 @@ Route::middleware(['auth', 'role:manajer'])->prefix('manager')->group(function (
     Route::post('/stock-purchases', [ManagerController::class, 'storeStockPurchase']);
     Route::patch('/ingredients/{id}/minimum-stock', [ManagerController::class, 'updateMinimumStock']);
     Route::get('/supplier/sync', [ManagerController::class, 'syncSupplierPrices']);
+    Route::patch('/menus/{id}/toggle-status', [ManagerController::class, 'toggleMenuStatus']);
+    
+    // RUTE BARU UNTUK PENYESUAIAN STOK (OPNAME FISIK)
+    Route::post('/stock-adjustments', [ManagerController::class, 'storeStockAdjustment']);
 });
