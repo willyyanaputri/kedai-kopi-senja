@@ -30,12 +30,17 @@
             border-top-left-radius: 0.75rem !important;
             border-top-right-radius: 0.75rem !important;
         }
+        /* Navigasi Tab Modern ala Kedai Kopi Senja */
         .nav-tabs .nav-link {
             color: #6c757d;
             font-weight: 600;
             border: none;
             border-bottom: 3px solid transparent;
             padding: 0.75rem 1.25rem;
+            transition: all 0.2s ease-in-out;
+        }
+        .nav-tabs .nav-link:hover {
+            color: #3b2314;
         }
         .nav-tabs .nav-link.active {
             color: #3b2314;
@@ -86,7 +91,7 @@
             </div>
         @endif
 
-        <!-- Nav tabs -->
+        <!-- Nav tabs terstruktur rapi -->
         <ul class="nav nav-tabs mb-4 border-bottom" id="cashierTab" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="orders-tab" data-bs-toggle="tab" data-bs-target="#orders" type="button" role="tab">
@@ -101,13 +106,13 @@
         </ul>
 
         <div class="tab-content" id="cashierTabContent">
-            <!-- Tab Daftar Pesanan -->
+            <!-- Tab 1: Daftar Pesanan -->
             <div class="tab-pane fade show active" id="orders" role="tabpanel">
                 
-                <!-- Tombol Buat Pesanan Baru -->
+                <!-- Aksi Header: Judul & Tombol Pesanan Offline -->
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="fw-bold mb-0 text-secondary">Semua Transaksi Pesanan</h5>
-                    <a href="{{ route('cashier.orders.create') }}" class="btn btn-primary shadow-sm">
+                    <h5 class="fw-bold mb-0 text-secondary"><i class="bi bi-list-check me-1"></i> Semua Transaksi Pesanan</h5>
+                    <a href="{{ route('cashier.orders.create') }}" class="btn btn-primary shadow-sm px-3">
                         <i class="bi bi-plus-circle me-1"></i> Buat Pesanan Baru (Offline)
                     </a>
                 </div>
@@ -118,11 +123,11 @@
                             <table class="table table-hover mb-0 align-middle">
                                 <thead class="table-light">
                                     <tr>
-                                        <th class="ps-3">Kode Pesanan</th>
-                                        <th>No Meja</th>
-                                        <th>Total (Rp)</th>
-                                        <th>Status</th>
-                                        <th class="pe-3 text-end">Aksi Kasir</th>
+                                        <th class="ps-3 py-3">Kode Pesanan</th>
+                                        <th class="py-3">No Meja</th>
+                                        <th class="py-3">Total (Rp)</th>
+                                        <th class="py-3">Status</th>
+                                        <th class="pe-3 py-3 text-end">Aksi Kasir</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -132,7 +137,7 @@
                                         <td>
                                             <span class="badge bg-secondary bg-opacity-10 text-dark border">Meja {{ $order->table_number }}</span>
                                         </td>
-                                        <td class="fw-bold">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</td>
+                                        <td class="fw-bold text-dark">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</td>
                                         <td>
                                             <span class="badge @if($order->status === 'Baru') bg-warning text-dark @elseif($order->status === 'Diproses') bg-primary @else bg-success @endif px-2 py-1">
                                                 {{ $order->status }}
@@ -177,20 +182,20 @@
                 </div>
             </div>
 
-            <!-- Tab Reset Password Pelanggan -->
+            <!-- Tab 2: Reset Password Pelanggan -->
             <div class="tab-pane fade" id="customers" role="tabpanel">
                 <div class="card shadow-sm">
-                    <div class="card-header bg-white">
-                        <h5 class="card-title mb-0 fw-bold">Daftar Akun Pelanggan</h5>
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title mb-0 fw-bold text-secondary"><i class="bi bi-shield-lock me-1"></i> Daftar Akun Pelanggan</h5>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
                             <table class="table table-hover mb-0 align-middle">
                                 <thead class="table-light">
                                     <tr>
-                                        <th class="ps-3">Nama</th>
-                                        <th>Nomor HP</th>
-                                        <th class="pe-3 text-end">Aksi</th>
+                                        <th class="ps-3 py-3">Nama</th>
+                                        <th class="py-3">Nomor HP</th>
+                                        <th class="pe-3 py-3 text-end">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -243,7 +248,7 @@
     <!-- Bootstrap 5 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
-<script>
+    <script>
     function viewOrderReceipt(orderId) {
         var myModal = new bootstrap.Modal(document.getElementById('receiptModal'));
         myModal.show();
@@ -311,7 +316,6 @@
                     `;
                     document.getElementById('receiptContent').innerHTML = html;
                 } else {
-                    // PERBAIKAN DI SINI: Mengubah tanda titik dua (:) menjadi koma (,)
                     document.getElementById('receiptContent').innerHTML = '<p class="text-danger text-center py-3">Gagal memuat rincian pesanan.</p>';
                 }
             })

@@ -54,29 +54,31 @@
                         <form action="{{ route('cashier.orders.store') }}" method="POST">
                             @csrf
                             
-                            <div class="mb-3">
-                                <label class="form-label fw-bold small text-secondary">Nomor Meja (1 - 10)</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light"><i class="bi bi-table text-muted"></i></span>
-                                    <input type="number" name="table_number" class="form-control" min="1" max="10" value="{{ old('table_number', 1) }}" required>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold small text-secondary">Nomor Meja (1 - 10)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="bi bi-table text-muted"></i></span>
+                                        <input type="number" name="table_number" class="form-control" min="1" max="10" value="{{ old('table_number', 1) }}" required>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6 mb-4">
+                                    <label class="form-label fw-bold small text-secondary">Metode Pembayaran</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="bi bi-wallet2 text-muted"></i></span>
+                                        <select name="payment_method" class="form-select" required>
+                                            <option value="Tunai">Tunai</option>
+                                            <option value="QRIS">QRIS</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div class="mb-4">
-                                <label class="form-label fw-bold small text-secondary">Metode Pembayaran</label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light"><i class="bi bi-wallet2 text-muted"></i></span>
-                                    <select name="payment_method" class="form-select" required>
-                                        <option value="Tunai">Tunai</option>
-                                        <option value="QRIS">QRIS</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <hr class="text-muted my-4">
-                            <label class="form-label fw-bold mb-3 text-secondary">Pilih Menu & Jumlah Porsi</label>
+                            <hr class="text-muted my-2">
+                            <label class="form-label fw-bold mb-3 text-secondary"><i class="bi bi-cup-hot me-1"></i> Pilih Menu & Jumlah Porsi</label>
                             
-                            <div id="items-container">
+                            <div id="items-container" class="bg-light p-3 rounded-3 mb-3">
                                 <div class="row item-row mb-3 align-items-end">
                                     <div class="col-md-7">
                                         <label class="form-label small text-muted">Menu</label>
