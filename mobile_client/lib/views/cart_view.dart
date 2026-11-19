@@ -21,6 +21,8 @@ class _CartViewState extends State<CartView> {
     super.dispose();
   }
 
+  double _parseNum(dynamic val) => double.tryParse(val.toString()) ?? 0.0;
+
   void _submitOrder() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
@@ -41,7 +43,7 @@ class _CartViewState extends State<CartView> {
 
   @override
   Widget build(BuildContext context) {
-    double subtotal = widget.cartItems.fold(0.0, (sum, e) => sum + ((e['price'] as num) * (e['quantity'] as num)));
+    double subtotal = widget.cartItems.fold(0.0, (sum, e) => sum + (_parseNum(e['price']) * _parseNum(e['quantity'])));
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
@@ -62,11 +64,15 @@ class _CartViewState extends State<CartView> {
               Card(
                 child: Column(
                   children: [
-                    ...widget.cartItems.map((item) => ListTile(
-                          title: Text(item['name'], style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('${item['quantity']}x @ Rp ${item['price']}'),
-                          trailing: Text('Rp ${(item['price'] as num) * (item['quantity'] as num)}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                        )),
+                    ...widget.cartItems.map((item) {
+                      double price = _parseNum(item['price']);
+                      double qty = _parseNum(item['quantity']);
+                      return ListTile(
+                        title: Text(item['name'].toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
+                        subtitle: Text('${qty.toStringAsFixed(0)}x @ Rp ${price.toStringAsFixed(0)}'),
+                        trailing: Text('Rp ${(price * qty).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      );
+                    }),
                     const Divider(height: 1),
                     Padding(
                       padding: const EdgeInsets.all(16),

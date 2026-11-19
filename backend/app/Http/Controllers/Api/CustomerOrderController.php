@@ -14,12 +14,33 @@ class CustomerOrderController extends Controller
     // 1. Menampilkan Daftar Menu Aktif untuk Pelanggan di APK
     public function getMenus()
     {
-        // Pelanggan hanya melihat menu aktif (tanpa HPP dan margin)[cite: 31, 33]
-        $menus = Menu::where('is_active', true)->select('id', 'name', 'category', 'price')->get();
-        
+        $menus = Menu::with('recipes.ingredient')
+            ->where('is_active', true)
+            ->get()
+            ->map(function ($menu) {
+                $isAvailable = $menu->recipes->isNotEmpty();
+
+                if ($isAvailable) {
+                    foreach ($menu->recipes as $recipe) {
+                        if (!$recipe->ingredient || $recipe->ingredient->stock < $recipe->amount) {
+                            $isAvailable = false;
+                            break;
+                        }
+                    }
+                }
+
+                return [
+                    'id'           => $menu->id,
+                    'name'         => $menu->name,
+                    'category'     => $menu->category,
+                    'price'        => $menu->price,
+                    'is_available' => $isAvailable,
+                ];
+            });
+
         return response()->json([
             'message' => 'Berhasil mengambil daftar menu.',
-            'data' => $menus
+            'data'    => $menus,
         ]);
     }
 
@@ -28,7 +49,7 @@ class CustomerOrderController extends Controller
     {
         $customer = $request->user();
 
-        // Aturan Soal: Pelanggan hanya boleh punya SATU pesanan berstatus 'Baru' pada satu waktu[cite: 32]
+        // Aturan Soal: Pelanggan hanya boleh punya SATU pesanan berstatus 'Baru' pada satu waktu
         $activeOrder = Order::where('user_id', $customer->id)
             ->where('status', 'Baru')
             ->exists();
@@ -40,10 +61,10 @@ class CustomerOrderController extends Controller
         }
 
         $request->validate([
-            'table_number' => 'required|integer|between:1,10', // Nomor meja wajib 1 sampai 10[cite: 32]
-            'payment_method' => 'required|in:Tunai,QRIS', // Metode pembayaran[cite: 32]
-            'items' => 'required|array|min:1',
-            'items.*.menu_id' => 'required|exists:menus,id',
+            'table_number'     => 'required|integer|between:1,10',
+            'payment_method'   => 'required|in:Tunai,QRIS',
+            'items'            => 'required|array|min:1',
+            'items.*.menu_id'  => 'required|exists:menus,id',
             'items.*.quantity' => 'required|integer|min:1',
         ]);
 
@@ -51,7 +72,6 @@ class CustomerOrderController extends Controller
             $subtotal = 0;
             $ingredientRequirements = [];
 
-            // Pengecekan stok & akumulasi bahan (mirip dengan logika kasir)
             foreach ($request->items as $itemData) {
                 $menu = Menu::with('recipes.ingredient')->findOrFail($itemData['menu_id']);
 
@@ -67,8 +87,8 @@ class CustomerOrderController extends Controller
 
                     if (!isset($ingredientRequirements[$ingId])) {
                         $ingredientRequirements[$ingId] = [
-                            'name' => $recipe->ingredient->name,
-                            'needed' => 0,
+                            'name'      => $recipe->ingredient->name,
+                            'needed'    => 0,
                             'available' => $recipe->ingredient->stock,
                         ];
                     }
@@ -78,7 +98,6 @@ class CustomerOrderController extends Controller
                 $subtotal += $menu->price * $quantity;
             }
 
-            // Validasi kecukupan stok
             foreach ($ingredientRequirements as $req) {
                 if ($req['available'] < $req['needed']) {
                     return response()->json([
@@ -87,34 +106,32 @@ class CustomerOrderController extends Controller
                 }
             }
 
-            // Perhitungan Keuangan (Service 5% & Pajak 10%)[cite: 32]
+            // Perhitungan Keuangan (Service 5% & Pajak 10% dari subtotal + service)
             $serviceCharge = $subtotal * 0.05;
             $tax = ($subtotal + $serviceCharge) * 0.10;
             $totalAmount = $subtotal + $serviceCharge + $tax;
 
-            // Simpan Pesanan
             $order = Order::create([
-                'order_code' => 'KS-APK-' . date('Ymd') . '-' . rand(1000, 9999),
-                'user_id' => $customer->id,
-                'table_number' => $request->table_number,
-                'subtotal' => $subtotal,
+                'order_code'     => 'KS-APK-' . date('Ymd') . '-' . rand(1000, 9999),
+                'user_id'        => $customer->id,
+                'table_number'   => $request->table_number,
+                'subtotal'       => $subtotal,
                 'service_charge' => $serviceCharge,
-                'tax' => $tax,
-                'total_amount' => $totalAmount,
+                'tax'            => $tax,
+                'total_amount'   => $totalAmount,
                 'payment_method' => $request->payment_method,
-                'status' => 'Baru',
+                'status'         => 'Baru',
             ]);
 
-            // Simpan Item & Potong Stok
             foreach ($request->items as $itemData) {
                 $menu = Menu::with('recipes.ingredient')->findOrFail($itemData['menu_id']);
                 $quantity = $itemData['quantity'];
 
                 OrderItem::create([
-                    'order_id' => $order->id,
-                    'menu_id' => $menu->id,
-                    'quantity' => $quantity,
-                    'unit_price' => $menu->price,
+                    'order_id'      => $order->id,
+                    'menu_id'       => $menu->id,
+                    'quantity'      => $quantity,
+                    'unit_price'    => $menu->price,
                     'subtotal_item' => $menu->price * $quantity,
                 ]);
 
@@ -127,7 +144,7 @@ class CustomerOrderController extends Controller
 
             return response()->json([
                 'message' => 'Pesanan berhasil dibuat.',
-                'data' => $order->load('items.menu')
+                'data'    => $order->load('items.menu')
             ], 201);
         });
     }
@@ -137,15 +154,34 @@ class CustomerOrderController extends Controller
     {
         $customer = $request->user();
 
-        // Pelanggan hanya dapat melihat data pesanannya sendiri[cite: 32]
         $orders = Order::where('user_id', $customer->id)
             ->with('items.menu')
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($order) {
+                return [
+                    'id'             => $order->id,
+                    'order_code'     => $order->order_code,
+                    'table_number'   => $order->table_number,
+                    'status'         => $order->status,
+                    'payment_method' => $order->payment_method,
+                    'subtotal'       => $order->subtotal,
+                    'service_charge' => $order->service_charge,
+                    'tax'            => $order->tax,
+                    'total'          => $order->total_amount,
+                    'items'          => $order->items->map(function ($item) {
+                        return [
+                            'menu_name' => $item->menu->name ?? '-',
+                            'quantity'  => $item->quantity,
+                            'subtotal'  => $item->subtotal_item,
+                        ];
+                    }),
+                ];
+            });
 
         return response()->json([
             'message' => 'Berhasil mengambil riwayat pesanan.',
-            'data' => $orders
+            'data'    => $orders,
         ]);
     }
 }

@@ -5,7 +5,7 @@ class CustomerAuthService {
   // 1. Registrasi Akun Pelanggan Baru
   static Future<Map<String, dynamic>> register(
       String name, String phone, String password) async {
-    return await ApiService.post('customer/register', {
+    return await ApiService.post('register', {
       'name': name,
       'phone': phone,
       'password': password,
@@ -16,13 +16,12 @@ class CustomerAuthService {
   // 2. Login Pelanggan dengan Nomor HP
   static Future<Map<String, dynamic>> login(
       String phone, String password) async {
-    var result = await ApiService.post('customer/login', {
+    var result = await ApiService.post('login', {
       'phone': phone,
       'password': password,
     });
 
     if (result['success']) {
-      // Simpan token autentikasi lokal
       String token = result['data']['token'];
       SharedPreferences prefs = await SharedPreferences.getInstance();
       await prefs.setString('auth_token', token);
@@ -33,7 +32,7 @@ class CustomerAuthService {
   // 3. Ganti Password Pelanggan
   static Future<Map<String, dynamic>> changePassword(
       String currentPassword, String newPassword) async {
-    return await ApiService.post('customer/change-password', {
+    return await ApiService.post('change-password', {
       'current_password': currentPassword,
       'new_password': newPassword,
       'new_password_confirmation': newPassword,
@@ -42,6 +41,7 @@ class CustomerAuthService {
 
   // 4. Logout Pelanggan
   static Future<void> logout() async {
+    await ApiService.post('logout', {});
     SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.remove('auth_token');
   }

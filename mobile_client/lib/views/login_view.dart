@@ -31,11 +31,92 @@ class _LoginViewState extends State<LoginView> {
     setState(() => _loading = false);
 
     if (res['success']) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Login berhasil!'), backgroundColor: Colors.green));
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MenuView()));
+      bool mustChange = res['data']['must_change_password'] == true ||
+          res['data']['user']?['must_change_password'] == true ||
+          res['data']['user']?['must_change_password'] == 1;
+
+      if (mustChange) {
+        _showForceChangePasswordDialog(_passCtrl.text);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Login berhasil!'), backgroundColor: Colors.green),
+        );
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MenuView()));
+      }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(res['message']), backgroundColor: Colors.red));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(res['message'] ?? 'Login gagal'), backgroundColor: Colors.red),
+      );
     }
+  }
+
+  void _showForceChangePasswordDialog(String tempPassword) {
+    final newCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    final dialogKey = GlobalKey<FormState>();
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Wajib Ganti Password Baru'),
+        content: SingleChildScrollView(
+          child: Form(
+            key: dialogKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Password Anda baru saja direset oleh Kasir. Silakan buat password baru minimal 8 karakter untuk melanjutkan.',
+                  style: TextStyle(fontSize: 13, color: Colors.black87),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: newCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Password Baru (Min. 8)'),
+                  validator: (v) {
+                    if (v == null || v.length < 8) return 'Minimal 8 karakter';
+                    if (v == tempPassword) return 'Tidak boleh sama dengan password sementara';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: confirmCtrl,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Konfirmasi Password Baru'),
+                  validator: (v) => v != newCtrl.text ? 'Password tidak sama' : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () async {
+              if (!dialogKey.currentState!.validate()) return;
+              final nav = Navigator.of(context);
+              final dialogNav = Navigator.of(ctx);
+              final messenger = ScaffoldMessenger.of(context);
+              var res = await CustomerAuthService.changePassword(tempPassword, newCtrl.text);
+              if (res['success']) {
+                dialogNav.pop();
+                messenger.showSnackBar(
+                  const SnackBar(content: Text('Password berhasil diperbarui!'), backgroundColor: Colors.green),
+                );
+                nav.pushReplacement(MaterialPageRoute(builder: (_) => const MenuView()));
+              } else {
+                messenger.showSnackBar(
+                  SnackBar(content: Text(res['message'] ?? 'Gagal mengganti password'), backgroundColor: Colors.red),
+                );
+              }
+            },
+            child: const Text('Simpan & Masuk'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
