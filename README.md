@@ -116,23 +116,24 @@ Langkah-langkah menjalankan server dari repositori kosong pada lingkungan **Wind
 Use code with caution.
 | 14 | Pelanggan (APK) memantau status dan struk pesanannya sendiri; pesanan orang lain tidak bisa dibuka | Ya | Buka halaman Status & Struk Pesanan di APK, verifikasi rincian biaya dan perubahan status saat Kasir memproses pesanan, serta hanya pesanan akun tersebut yang tampil. |
 
-B. Fitur Opsional (Nilai Tambah)
+### B. Fitur Opsional (Nilai Tambah)
 
+| No | Fitur Opsional | Dikerjakan (Ya/Tidak) |
+| :---: | :--- | :---: |
+| O1 | Ukuran Reguler dan Large untuk kategori Minuman. Large: harga +Rp5.000; takaran bahan bersatuan g dan ml dikali 1,5, sedangkan takaran bahan bersatuan pcs (mis. gelas, tutup) tidak berubah. | Tidak |
+| O2 | Promo happy hour: diskon 20% dari harga item kategori Minuman untuk pesanan yang dibuat pukul 14.00 sampai sebelum 16.00. Service dan pajak dihitung dari subtotal setelah diskon. | Ya |
+| O3 | Penyesuaian stok karena bahan rusak atau opname, dengan alasan wajib | Ya |
+| O4 | Laporan jam ramai: jumlah pesanan per jam | Tidak |
+| O5 | Reset password lewat email: pengguna APK yang lupa password dapat meminta tautan atau kode reset yang dikirim ke email, memakai server email tiruan lokal (misalnya Mailpit; bukan layanan email sungguhan seperti Gmail). Email ditambahkan ke akun oleh pengguna di APK atau oleh staf dan boleh kosong; akun tanpa email tetap bisa login dan tetap direset staf. Saat demo, tunjukkan email yang masuk di server email tiruan. | Tidak |
 
-No	Fitur Opsional	Dikerjakan (Ya/Tidak)
-O1	Ukuran Reguler dan Large untuk kategori Minuman. Large: harga +Rp5.000; takaran bahan bersatuan g dan ml dikali 1,5, sedangkan takaran bahan bersatuan pcs (mis. gelas, tutup) tidak berubah.	Tidak
-O2	Promo happy hour: diskon 20% dari harga item kategori Minuman untuk pesanan yang dibuat pukul 14.00 sampai sebelum 16.00. Service dan pajak dihitung dari subtotal setelah diskon.	Ya
-O3	Penyesuaian stok karena bahan rusak atau opname, dengan alasan wajib	Tidak
-O4	Laporan jam ramai: jumlah pesanan per jam	Tidak
-O5	Reset password lewat email: pengguna APK yang lupa password dapat meminta tautan atau kode reset yang dikirim ke email, memakai server email tiruan lokal (misalnya Mailpit; bukan layanan email sungguhan seperti Gmail). Email ditambahkan ke akun oleh pengguna di APK atau oleh staf dan boleh kosong; akun tanpa email tetap bisa login dan tetap direset staf. Saat demo, tunjukkan email yang masuk di server email tiruan.	Tidak
+---
 
+## 9. Belum Selesai / Keterbatasan
+* **Fitur Opsional O1, O4, dan O5:** Logika dasar pada sisi backend sudah disiapkan, namun belum diintegrasikan sepenuhnya ke antarmuka pengguna maupun server email tiruan lokal (Mailpit), sehingga diklaim **Tidak** dikerjakan pada lembar self-check.
+* **Promo Happy Hour (O2) pada APK:** Perhitungan promo Happy Hour (pukul 14.00–15.59) berjalan penuh pada pembuatan pesanan melalui web desktop Kasir, sedangkan pemesanan dari APK Pelanggan menggunakan harga normal.
 
-9. Belum Selesai / Keterbatasan
+---
 
-• Fitur Opsional O4 dan O5: Rute dasar pada sisi backend sudah disiapkan, namun belum diintegrasikan ke antarmuka pengguna maupun server email tiruan lokal (Mailpit), sehingga diklaim Tidak dikerjakan pada lembar self-check.
-• Pemilihan Ukuran Minuman (O1) di APK: Pilihan ukuran Reguler/Large dan perhitungan promo Happy Hour (O2) pada sisi backend sudah disiapkan, namun belum diintegrasikan ke antarmuka kasir maupun pelanggan, sehingga diklaim Tidak dikerjakan pada lembar self-check.
-
-10. Referensi dan Bantuan
-
-• Dokumentasi Resmi: Laravel 12 Documentation, Flutter & Dart Documentation, Bootstrap 5 Documentation.
-• Asisten AI: Digunakan sebagai alat bantu konsultasi perancangan struktur proyek Flutter, debugging error komunikasi REST API antara Flutter dan Laravel, penyesuaian konfigurasi Gradle Android, serta penyusunan kerangka dokumentasi README. Seluruh kode hasil saran telah diuji, disesuaikan dengan aturan bisnis studi kasus, dan diverifikasi langsung pada server lokal serta perangkat Android fisik.
+## 10. Referensi dan Bantuan
+* **Dokumentasi Resmi:** Laravel 12 Documentation, Flutter & Dart Documentation, Bootstrap 5 Documentation.
+* **Asisten AI:** Digunakan sebagai alat bantu konsultasi perancangan struktur proyek Flutter, debugging error komunikasi REST API antara Flutter dan Laravel, penyesuaian konfigurasi Gradle Android, serta penyusunan kerangka dokumentasi README. Seluruh kode hasil saran telah diuji, disesuaikan dengan aturan bisnis studi kasus, dan diverifikasi langsung pada server lokal serta perangkat Android fisik.
