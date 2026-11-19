@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Ingredient;
 use App\Models\Menu;
+use App\Models\Recipe;
 use App\Models\StockPurchase;
 use App\Models\StockAdjustment;
 use App\Models\OrderItem;
@@ -12,6 +13,7 @@ use App\Services\SupplierService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class ManagerController extends Controller
 {
@@ -42,6 +44,101 @@ class ManagerController extends Controller
             'lowStockIngredients', 
             'salesReport'
         ));
+    }
+
+    // --- FITUR KELOLA BAHAN (BUTIR 1) ---
+    public function storeIngredient(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string',
+            'unit' => 'required|in:g,ml,pcs',
+            'stock' => 'required|numeric|min:0',
+            'price_per_unit' => 'required|numeric|min:0',
+        ]);
+
+        // Aturan bisnis: Nama bahan tidak boleh ganda (mengabaikan huruf besar/kecil dan spasi)
+        $cleanName = strtolower(trim($request->name));
+        $existing = Ingredient::all()->first(function ($item) use ($cleanName) {
+            return strtolower(trim($item->name)) === $cleanName;
+        });
+
+        if ($existing) {
+            return back()->with('error', 'Bahan dengan nama tersebut sudah terdaftar (tidak boleh ganda).');
+        }
+
+        Ingredient::create([
+            'name' => trim($request->name),
+            'unit' => $request->unit,
+            'stock' => $request->stock,
+            'price_per_unit' => $request->price_per_unit,
+            'minimum_stock' => 0, // Batas minimum awal 0 sesuai aturan
+        ]);
+
+        return back()->with('success', 'Bahan baku baru berhasil ditambahkan.');
+    }
+
+    // --- FITUR KELOLA MENU (BUTIR 1) ---
+    public function storeMenu(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'category' => 'required|in:Makanan,Minuman',
+            'price' => 'required|numeric|min:0',
+        ]);
+
+        Menu::create([
+            'name' => $request->name,
+            'category' => $request->category,
+            'price' => $request->price,
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', 'Menu baru berhasil ditambahkan. Silakan tambahkan resepnya.');
+    }
+
+    // Ubah Harga Jual Menu (transaksi masa lalu tidak berubah, struk lama aman)
+    public function updateMenuPrice(Request $request, int|string $id)
+    {
+        $request->validate([
+            'price' => 'required|numeric|min:0',
+        ]);
+
+        $menu = Menu::findOrFail($id);
+        $menu->update([
+            'price' => $request->price
+        ]);
+
+        return back()->with('success', "Harga jual menu {$menu->name} berhasil diperbarui.");
+    }
+
+    // --- FITUR KELOLA RESEP (BUTIR 1) ---
+    public function storeRecipe(Request $request, int|string $menuId)
+    {
+        $request->validate([
+            'ingredient_id' => 'required|exists:ingredients,id',
+            'quantity' => 'required|numeric|min:0.001',
+        ]);
+
+        // Menggunakan kolom 'amount' sesuai struktur database tabel recipes
+        Recipe::updateOrCreate(
+            [
+                'menu_id' => $menuId,
+                'ingredient_id' => $request->ingredient_id,
+            ],
+            [
+                'amount' => $request->quantity,
+            ]
+        );
+
+        return back()->with('success', 'Resep menu berhasil diperbarui.');
+    }
+
+    public function destroyRecipe(int|string $recipeId)
+    {
+        $recipe = Recipe::findOrFail($recipeId);
+        $recipe->delete();
+
+        return back()->with('success', 'Bahan berhasil dihapus dari resep.');
     }
 
     // 1. Pencatatan Stok Masuk / Pembelian Bahan oleh Manajer
