@@ -23,6 +23,11 @@ Route::post('/logout', function () {
     return redirect()->route('login');
 })->name('logout');
 
+// --- RUTE PROFIL & GANTI PASSWORD STAF (KASIR & MANAJER) ---
+Route::middleware(['auth'])->group(function () {
+    Route::post('/password/update', [\App\Http\Controllers\Web\ProfileController::class, 'updatePassword'])->name('password.update');
+});
+
 // --- RUTE KHUSUS KASIR ---
 Route::middleware(['auth', 'role:kasir'])->prefix('cashier')->group(function () {
     Route::get('/', [CashierController::class, 'index'])->name('cashier.index');

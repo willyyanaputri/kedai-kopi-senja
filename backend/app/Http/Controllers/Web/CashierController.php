@@ -49,10 +49,17 @@ class CashierController extends Controller
             foreach ($request->items as $item) {
                 $menu = Menu::with('recipes.ingredient')->findOrFail($item['menu_id']);
                 
+                // Validasi: Menu tidak aktif
                 if (!$menu->is_active) {
                     return back()->with('error', "Menu {$menu->name} tidak aktif atau tidak tersedia.")->withInput();
                 }
 
+                // Validasi: Menu yang belum memiliki resep tidak dapat dipesan (Aturan Butir 1 / Aturan Bisnis)
+                if ($menu->recipes->isEmpty()) {
+                    return back()->with('error', "Menu '{$menu->name}' belum memiliki resep dan tidak dapat dipesan.")->withInput();
+                }
+
+                // Validasi: Cek kecukupan stok bahan berdasarkan resep
                 foreach ($menu->recipes as $recipe) {
                     $requiredStock = $recipe->amount * $item['quantity'];
                     if ($recipe->ingredient->stock < $requiredStock) {
@@ -111,7 +118,7 @@ class CashierController extends Controller
     }
 
     // Menampilkan rincian pesanan untuk modal struk kasir
-    public function showOrder($id)
+    public function showOrder(int|string $id)
     {
         $order = Order::with(['items.menu', 'user'])->findOrFail($id);
         return response()->json([
@@ -141,23 +148,25 @@ class CashierController extends Controller
     // 2. Batalkan Pesanan (Hanya saat status Baru dan stok kembali)
     public function cancelOrder(int|string $id)
     {
-        $order = Order::with('items.menu.recipes.ingredient')->findOrFail($id);
+        return DB::transaction(function () use ($id) {
+            $order = Order::with('items.menu.recipes.ingredient')->findOrFail($id);
 
-        if ($order->status !== 'Baru') {
-            return back()->with('error', 'Pesanan hanya dapat dibatalkan jika masih berstatus Baru.');
-        }
-
-        foreach ($order->items as $item) {
-            foreach ($item->menu->recipes as $recipe) {
-                $ingredient = $recipe->ingredient;
-                $ingredient->stock += ($recipe->amount * $item->quantity);
-                $ingredient->save();
+            if ($order->status !== 'Baru') {
+                return back()->with('error', 'Pesanan hanya dapat dibatalkan jika masih berstatus Baru.');
             }
-        }
 
-        $order->update(['status' => 'Batal']);
+            foreach ($order->items as $item) {
+                foreach ($item->menu->recipes as $recipe) {
+                    $ingredient = $recipe->ingredient;
+                    $ingredient->stock += ($recipe->amount * $item->quantity);
+                    $ingredient->save();
+                }
+            }
 
-        return back()->with('success', 'Pesanan dibatalkan dan stok bahan telah dikembalikan.');
+            $order->update(['status' => 'Batal']);
+
+            return back()->with('success', 'Pesanan dibatalkan dan stok bahan telah dikembalikan.');
+        });
     }
 
     // 3. Reset Password Pelanggan oleh Kasir

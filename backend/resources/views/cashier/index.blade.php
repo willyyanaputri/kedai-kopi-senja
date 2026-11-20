@@ -59,12 +59,18 @@
             <a class="navbar-brand fw-bold" href="#">
                 <i class="bi bi-cup-hot-fill text-warning me-2"></i>Kedai Kopi Senja <span class="badge bg-light text-dark ms-2 fs-6">Kasir</span>
             </a>
-            <form action="{{ route('logout') }}" method="POST" class="d-inline">
-                @csrf
-                <button type="submit" class="btn btn-outline-light btn-sm px-3 rounded-pill">
-                    <i class="bi bi-box-arrow-right me-1"></i> Logout
+            <div class="d-flex align-items-center gap-2">
+                <!-- Tombol Ganti Password -->
+                <button type="button" class="btn btn-outline-light btn-sm px-3 rounded-pill" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                    <i class="bi bi-key me-1"></i> Ganti Password
                 </button>
-            </form>
+                <form action="{{ route('logout') }}" method="POST" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-light btn-sm px-3 rounded-pill">
+                        <i class="bi bi-box-arrow-right me-1"></i> Logout
+                    </button>
+                </form>
+            </div>
         </div>
     </nav>
 
@@ -222,6 +228,39 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GANTI PASSWORD STAF -->
+    <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{{ route('password.update') }}" method="POST">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold"><i class="bi bi-key me-1"></i> Ganti Password Akun</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Password Saat Ini</label>
+                            <input type="password" name="current_password" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Password Baru (Min. 8 Karakter)</label>
+                            <input type="password" name="password" class="form-control" minlength="8" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small">Konfirmasi Password Baru</label>
+                            <input type="password" name="password_confirmation" class="form-control" minlength="8" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-dark btn-sm">Simpan Perubahan</button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
