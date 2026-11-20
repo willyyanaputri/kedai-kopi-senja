@@ -9,8 +9,8 @@ Sistem Informasi Kedai Kopi Senja adalah aplikasi manajemen operasional kedai ko
 * **Backend & Web Desktop:** PHP 8.4, Laravel Framework 12, SQLite / MySQL, Bootstrap 5
 * **Mobile APK:** Flutter 3.47.9 (Dart 3.13.7), package `http` dan `shared_preferences`
 * **Alasan Pemilihan:**
-  * **Laravel** dipilih karena menyediakan struktur MVC yang bersih, Eloquent ORM untuk mengelola relasi menu–resep–bahan yang kompleks, *middleware* pembatasan hak akses berbasis peran, serta dukungan REST API Sanctum yang ringan.
-  * **Flutter** dipilih karena mampu mengompilasi aplikasi Android native (APK) yang cepat dan terhubung langsung ke REST API Laravel.
+* **Laravel** dipilih karena menyediakan struktur MVC yang bersih, Eloquent ORM untuk mengelola relasi menu–resep–bahan yang kompleks, *middleware* pembatasan hak akses berbasis peran, serta dukungan REST API Sanctum yang ringan.
+* **Flutter** dipilih karena mampu mengompilasi aplikasi Android native (APK) yang cepat dan terhubung langsung ke REST API Laravel.
 
 ---
 
@@ -19,39 +19,39 @@ Langkah-langkah menjalankan server dari repositori kosong pada lingkungan **Wind
 
 1. Pastikan **PHP 8.4** dan **Composer** sudah terpasang di komputer.
 2. *Clone* repositori ini lalu masuk ke direktori `backend`:
-   ```bash
-   cd backend
-   ```
+```bash
+cd backend
+```
 3. Salin berkas `.env.example` menjadi `.env`:
-   ```bash
-   copy .env.example .env
-   ```
+```bash
+copy .env.example .env
+```
 4. Instal seluruh dependensi PHP:
-   ```bash
-   composer install
-   ```
+```bash
+composer install
+```
 5. Buat *key* aplikasi dan jalankan migrasi database:
-   ```bash
-   php artisan key:generate
-   php artisan migrate
-   ```
+```bash
+php artisan key:generate
+php artisan migrate
+```
 6. Jalankan *seeder* untuk mengimpor data awal CSV (`bahan.csv`, `menu.csv`, `resep.csv`):
-   ```bash
-   php artisan db:seed --class=InitialDataSeeder
-   ```
+```bash
+php artisan db:seed --class=InitialDataSeeder
+```
 7. Jalankan *seeder* data demo untuk menyiapkan kondisi awal (termasuk mengubah stok Susu UHT menjadi `0,3` liter):
-   ```bash
-   php artisan db:seed --class=DemoSeeder
-   ```
+```bash
+php artisan db:seed --class=DemoSeeder
+```
 8. Atur alamat layanan Supplier dan API Key di dalam berkas `backend/.env`:
-   ```env
-   SUPPLIER_API_URL=https://ukksmkn1katapang.next-it.co.id/kafe
-   SUPPLIER_API_KEY=lVWMc6V2SXhkeXjRMioax61WUuRhy2VW
-   ```
+```env
+SUPPLIER_API_URL=https://ukksmkn1katapang.next-it.co.id/kafe
+SUPPLIER_API_KEY=lVWMc6V2SXhkeXjRMioax61WUuRhy2VW
+```
 9. Jalankan server agar dapat diakses baik dari browser laptop maupun HP Android pada jaringan Wi-Fi/Hotspot yang sama:
-   ```bash
-   php artisan serve --host=0.0.0.0 --port=8000
-   ```
+```bash
+php artisan serve --host=0.0.0.0 --port=8000
+```
 
 ---
 
@@ -59,15 +59,15 @@ Langkah-langkah menjalankan server dari repositori kosong pada lingkungan **Wind
 1. Ambil berkas `kedai-kopi-senja.apk` dari folder `/apk` di repositori ini.
 2. Salin dan pasang berkas APK tersebut ke perangkat HP Android (minimal **Android 8.0 / API 26**).
 3. Pastikan HP Android dan komputer server terhubung ke jaringan Wi-Fi atau Hotspot yang sama.
-4. *(Jika alamat IP komputer server berubah)*: Buka berkas `mobile_client/lib/config/api_config.dart`, ubah nilai `baseUrl` menjadi alamat IPv4 lokal komputer server (contoh: `http://192.168.1`), lalu bangun ulang APK dengan perintah `flutter build apk --release`.
-   > **Catatan:** Aplikasi APK tidak dapat terhubung jika memakai alamat `localhost` atau `127.0.0.1` karena alamat tersebut mengarah ke perangkat HP itu sendiri.
+4. *(Jika alamat IP komputer server berubah)*: Buka berkas `mobile_client/lib/config/api_config.dart`, ubah nilai `baseUrl` menjadi alamat IPv4 lokal komputer server (contoh: `[http://192.168.1.10:8000/api](http://192.168.1.10:8000/api)`), lalu bangun ulang APK dengan perintah `flutter build apk --release`.
+> **Catatan:** Aplikasi APK tidak dapat terhubung jika memakai alamat `localhost` atau `127.0.0.1` karena alamat tersebut mengarah ke perangkat HP itu sendiri.
 
 ---
 
 ## 5. Akun Uji
 
 | Peran | Nomor HP / Username | Password | Platform |
-| :--- | :--- | :--- | :--- |
+| --- | --- | --- | --- |
 | **Manajer** | `081234567890` | `password123` | Web Desktop |
 | **Kasir** | `081234567891` | `password123` | Web Desktop |
 | **Pelanggan** | `081234567892` | `password123` | Aplikasi Android (APK) |
@@ -79,9 +79,9 @@ Langkah-langkah menjalankan server dari repositori kosong pada lingkungan **Wind
 * **Impor Data Awal (CSV):** `backend/database/seeders/InitialDataSeeder.php` *(berkas sumber CSV berada di `backend/database/csv/`)*
 * **Seeder Data Demo:** `backend/database/seeders/DemoSeeder.php`
 * **Perintah Menjalankan Seeder Data Demo:**
-  ```bash
-  php artisan db:seed --class=DemoSeeder
-  ```
+```bash
+php artisan db:seed --class=DemoSeeder
+```
 
 ---
 
@@ -99,7 +99,7 @@ Langkah-langkah menjalankan server dari repositori kosong pada lingkungan **Wind
 ### A. Daftar Penerimaan (14 Butir Wajib)
 
 | No | Butir Penerimaan | Klaim (Ya/Tidak) | Langkah Uji Singkat |
-| :---: | :--- | :---: | :--- |
+| --- | --- | --- | --- |
 | 1 | Kelola bahan (satuan dasar, nama tidak ganda), menu (bisa dinonaktifkan), dan resep (multi bahan, takaran) | Ya | Login Manajer, tambah bahan baru dengan nama sama (ditolak), buat menu, isi resep lebih dari satu bahan, dan uji nonaktifkan menu. |
 | 2 | Pencatatan stok masuk; batas minimum per bahan diatur Manajer dan daftar bahan menipis langsung mengikutinya | Ya | Ubah batas minimum bahan hingga stok ≤ batas minimum (muncul di daftar menipis), lalu catat stok masuk hingga stok bertambah. |
 | 3 | Pesanan dengan beberapa item; stok bahan berkurang sesuai resep × jumlah porsi; menu tanpa resep atau nonaktif tidak dapat dipesan | Ya | Buat pesanan berisi 2+ item berbeda, periksa stok bahan berkurang sesuai resep × porsi, dan pastikan menu nonaktif/tanpa resep tidak bisa dipesan. |
@@ -113,13 +113,12 @@ Langkah-langkah menjalankan server dari repositori kosong pada lingkungan **Wind
 | 11 | Integrasi Supplier (dengan API key), fallback harga terakhir + tanggal | Ya | Sinkronkan harga Supplier saat aktif, lalu ubah `SUPPLIER_API_KEY` di `.env` menjadi salah dan cek sistem tetap jalan memakai harga terakhir + tanggal pembaruan. |
 | 12 | Akun pelanggan lengkap (APK): daftar sendiri dengan nomor HP unik + password minimal 8 karakter, login dengan nomor HP, ganti password, lupa password direset Kasir (wajib ganti saat login berikutnya), logout | Ya | Daftar akun baru di APK, uji ganti password, minta Kasir mereset password menjadi `password123`, lalu login ulang di APK hingga muncul dialog wajib ganti password. |
 | 13 | Pelanggan (APK) memesan dengan memilih nomor meja; aturan pesanan dan stok sama dengan pesanan dari Kasir; hanya boleh satu pesanan berstatus Baru pada satu waktu | Ya | Buat pesanan dari APK dengan memilih meja 1–10, lalu coba buat pesanan kedua saat pesanan pertama masih berstatus `Baru` (ditolak sistem). |
-Use code with caution.
 | 14 | Pelanggan (APK) memantau status dan struk pesanannya sendiri; pesanan orang lain tidak bisa dibuka | Ya | Buka halaman Status & Struk Pesanan di APK, verifikasi rincian biaya dan perubahan status saat Kasir memproses pesanan, serta hanya pesanan akun tersebut yang tampil. |
 
 ### B. Fitur Opsional (Nilai Tambah)
 
 | No | Fitur Opsional | Dikerjakan (Ya/Tidak) |
-| :---: | :--- | :---: |
+| --- | --- | --- |
 | O1 | Ukuran Reguler dan Large untuk kategori Minuman. Large: harga +Rp5.000; takaran bahan bersatuan g dan ml dikali 1,5, sedangkan takaran bahan bersatuan pcs (mis. gelas, tutup) tidak berubah. | Tidak |
 | O2 | Promo happy hour: diskon 20% dari harga item kategori Minuman untuk pesanan yang dibuat pukul 14.00 sampai sebelum 16.00. Service dan pajak dihitung dari subtotal setelah diskon. | Ya |
 | O3 | Penyesuaian stok karena bahan rusak atau opname, dengan alasan wajib | Ya |
@@ -135,5 +134,8 @@ Use code with caution.
 ---
 
 ## 10. Referensi dan Bantuan
-* **Dokumentasi Resmi:** Laravel 12 Documentation, Flutter & Dart Documentation, Bootstrap 5 Documentation.
-* **Asisten AI:** Digunakan sebagai alat bantu konsultasi perancangan struktur proyek Flutter, debugging error komunikasi REST API antara Flutter dan Laravel, penyesuaian konfigurasi Gradle Android, serta penyusunan kerangka dokumentasi README. Seluruh kode hasil saran telah diuji, disesuaikan dengan aturan bisnis studi kasus, dan diverifikasi langsung pada server lokal serta perangkat Android fisik.
+* **Dokumentasi Resmi:** Laravel 12 Documentation, Laravel Sanctum Documentation, Flutter & Dart Documentation, dan Bootstrap 5 Documentation.
+* **Asisten AI:**
+* **Backend & Web (Laravel):** Digunakan sebagai alat bantu konsultasi perancangan skema relasi database (migrasi dan model Eloquent), pembuatan logika impor dan pencocokan teks *fuzzy* untuk data CSV (`InitialDataSeeder`), perancangan antarmuka dashboard staf berbasis Bootstrap 5, serta debugging error validasi, query database, dan sintaks Blade.
+* **Mobile (Flutter):** Digunakan sebagai alat bantu konsultasi perancangan struktur proyek Flutter, debugging error komunikasi REST API antara Flutter dan Laravel, penyesuaian konfigurasi Gradle Android, serta penyusunan kerangka dokumentasi README.
+* Seluruh kode hasil saran telah diuji, disesuaikan secara mandiri dengan aturan bisnis studi kasus, dan diverifikasi langsung pada server lokal maupun perangkat Android fisik.
