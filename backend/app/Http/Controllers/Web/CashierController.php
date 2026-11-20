@@ -18,7 +18,21 @@ class CashierController extends Controller
     public function index()
     {
         $orders = Order::with('items.menu')->orderBy('created_at', 'desc')->get();
-        $menus = Menu::where('is_active', true)->get(); 
+        
+        // Ambil menu aktif dan pastikan bahannya mencukupi minimal untuk 1 porsi (Aturan Bisnis: Menu otomatis Habis jika bahan kurang)
+        $menus = Menu::where('is_active', true)->with('recipes.ingredient')->get()->filter(function ($menu) {
+            if ($menu->recipes->isEmpty()) {
+                return false; // Menu tanpa resep tidak aktif/tidak bisa dipesan
+            }
+            foreach ($menu->recipes as $recipe) {
+                // Jika stok bahan kurang dari takaran 1 porsi, menu dianggap habis
+                if ($recipe->ingredient->stock < $recipe->amount) {
+                    return false;
+                }
+            }
+            return true;
+        });
+
         $customers = User::where('role', 'pelanggan')->get(); 
 
         return view('cashier.index', compact('orders', 'menus', 'customers'));
@@ -27,7 +41,19 @@ class CashierController extends Controller
     // Menampilkan form pembuatan pesanan langsung oleh Kasir
     public function createOrder()
     {
-        $menus = Menu::where('is_active', true)->with('recipes.ingredient')->get();
+        // Filter menu yang aktif, punya resep, dan stok bahannya cukup minimal untuk 1 porsi
+        $menus = Menu::where('is_active', true)->with('recipes.ingredient')->get()->filter(function ($menu) {
+            if ($menu->recipes->isEmpty()) {
+                return false;
+            }
+            foreach ($menu->recipes as $recipe) {
+                if ($recipe->ingredient->stock < $recipe->amount) {
+                    return false;
+                }
+            }
+            return true;
+        });
+
         return view('cashier.create_order', compact('menus'));
     }
 
@@ -54,12 +80,12 @@ class CashierController extends Controller
                     return back()->with('error', "Menu {$menu->name} tidak aktif atau tidak tersedia.")->withInput();
                 }
 
-                // Validasi: Menu yang belum memiliki resep tidak dapat dipesan (Aturan Butir 1 / Aturan Bisnis)
+                // Validasi: Menu yang belum memiliki resep tidak dapat dipesan
                 if ($menu->recipes->isEmpty()) {
                     return back()->with('error', "Menu '{$menu->name}' belum memiliki resep dan tidak dapat dipesan.")->withInput();
                 }
 
-                // Validasi: Cek kecukupan stok bahan berdasarkan resep
+                // Validasi: Cek kecukupan stok bahan berdasarkan resep dan kuantitas pesanan
                 foreach ($menu->recipes as $recipe) {
                     $requiredStock = $recipe->amount * $item['quantity'];
                     if ($recipe->ingredient->stock < $requiredStock) {
@@ -78,7 +104,28 @@ class CashierController extends Controller
                 ];
             }
 
-            // Kalkulasi Biaya Layanan (5%) dan Pajak (10%)
+            // Kalkulasi Biaya Layanan (5%) dan Pajak (10%) - Mendukung Promo Happy Hour (O2) jika aktif pukul 14.00-15.59
+            $currentHour = (int) date('H');
+            $currentMinute = (int) date('i');
+            $isHappyHour = ($currentHour >= 14 && ($currentHour < 16 || ($currentHour == 16 && $currentMinute == 0)));
+
+            foreach ($orderItemsData as $data) {
+                $itemSubval = $data['subtotal_item'];
+                if ($isHappyHour && strtolower($data['menu']->category) === 'minuman') {
+                    $itemSubval *= 0.80; // Diskon 20% untuk minuman saat happy hour
+                }
+                $subtotal += ($itemSubval - $data['subtotal_item']); // penyesuaian subtotal
+            }
+            // Perbaikan kalkulasi subtotal bersih
+            $subtotal = 0;
+            foreach ($orderItemsData as $data) {
+                $st = $data['subtotal_item'];
+                if ($isHappyHour && strtolower($data['menu']->category) === 'minuman') {
+                    $st *= 0.80;
+                }
+                $subtotal += $st;
+            }
+
             $serviceCharge = $subtotal * 0.05;
             $tax = ($subtotal + $serviceCharge) * 0.10;
             $totalAmount = $subtotal + $serviceCharge + $tax;

@@ -30,7 +30,6 @@
             border-top-left-radius: 0.75rem !important;
             border-top-right-radius: 0.75rem !important;
         }
-        /* Navigasi Tab Modern ala Kedai Kopi Senja */
         .nav-tabs .nav-link {
             color: #6c757d;
             font-weight: 600;
@@ -79,7 +78,7 @@
         <div class="row mb-4 align-items-center">
             <div class="col-md-8">
                 <h2 class="fw-bold text-dark mb-1">Panel Kontrol Kasir</h2>
-                <p class="text-muted mb-0">Kelola status pesanan pelanggan dan reset sandi akun dengan mudah di sini.</p>
+                <p class="text-muted mb-0">Kelola status pesanan pelanggan, lihat menu siap jual, dan reset sandi akun di sini.</p>
             </div>
         </div>
 
@@ -105,6 +104,11 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
+                <button class="nav-link" id="menus-tab" data-bs-toggle="tab" data-bs-target="#menus" type="button" role="tab">
+                    <i class="bi bi-journal-text me-1"></i> Daftar Menu Aktif (Tersedia)
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
                 <button class="nav-link" id="customers-tab" data-bs-toggle="tab" data-bs-target="#customers" type="button" role="tab">
                     <i class="bi bi-people me-1"></i> Reset Password Pelanggan
                 </button>
@@ -114,8 +118,6 @@
         <div class="tab-content" id="cashierTabContent">
             <!-- Tab 1: Daftar Pesanan -->
             <div class="tab-pane fade show active" id="orders" role="tabpanel">
-                
-                <!-- Aksi Header: Judul & Tombol Pesanan Offline -->
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="fw-bold mb-0 text-secondary"><i class="bi bi-list-check me-1"></i> Semua Transaksi Pesanan</h5>
                     <a href="{{ route('cashier.orders.create') }}" class="btn btn-primary shadow-sm px-3">
@@ -150,7 +152,6 @@
                                             </span>
                                         </td>
                                         <td class="pe-3 text-end">
-                                            <!-- Tombol Lihat Rincian Struk -->
                                             <button type="button" class="btn btn-sm btn-info text-white me-1 shadow-sm" onclick="viewOrderReceipt({{ $order->id }})" title="Lihat Struk">
                                                 <i class="bi bi-file-text"></i> Struk
                                             </button>
@@ -188,7 +189,47 @@
                 </div>
             </div>
 
-            <!-- Tab 2: Reset Password Pelanggan -->
+            <!-- Tab 2: Daftar Menu Aktif (Otomatis Habis Jika Bahan Kurang) -->
+            <div class="tab-pane fade" id="menus" role="tabpanel">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0 fw-bold text-secondary"><i class="bi bi-journal-text me-1"></i> Daftar Menu Siap Jual (Bahan Cukup)</h5>
+                        <a href="{{ route('cashier.orders.create') }}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-plus-circle me-1"></i> Buat Pesanan Baru
+                        </a>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="ps-3 py-3">Nama Menu</th>
+                                        <th class="py-3">Kategori</th>
+                                        <th class="pe-3 py-3 text-end">Harga Jual</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse($menus ?? [] as $menuItem)
+                                    <tr>
+                                        <td class="ps-3 fw-semibold text-dark">{{ $menuItem->name }}</td>
+                                        <td>
+                                            <span class="badge bg-success bg-opacity-10 text-success">{{ ucfirst($menuItem->category) }}</span>
+                                        </td>
+                                        <td class="pe-3 text-end fw-bold text-success">Rp {{ number_format($menuItem->price, 0, ',', '.') }}</td>
+                                    </tr>
+                                    @empty
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-4">Tidak ada menu yang tersedia (bahan baku habis atau belum ada resep).</td>
+                                    </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Reset Password Pelanggan -->
             <div class="tab-pane fade" id="customers" role="tabpanel">
                 <div class="card shadow-sm">
                     <div class="card-header bg-white py-3">
