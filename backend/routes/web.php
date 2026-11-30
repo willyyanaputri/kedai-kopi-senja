@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Web\CashierController;
 use App\Http\Controllers\Web\ManagerController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Web\ProfileController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -25,7 +26,7 @@ Route::post('/logout', function () {
 
 // --- RUTE PROFIL & GANTI PASSWORD STAF (KASIR & MANAJER) ---
 Route::middleware(['auth'])->group(function () {
-    Route::post('/password/update', [\App\Http\Controllers\Web\ProfileController::class, 'updatePassword'])->name('password.update');
+    Route::post('/password/update', [ProfileController::class, 'updatePassword'])->name('password.update');
 });
 
 // --- RUTE KHUSUS KASIR ---
@@ -43,17 +44,17 @@ Route::middleware(['auth', 'role:kasir'])->prefix('cashier')->group(function () 
 Route::middleware(['auth', 'role:manajer'])->prefix('manager')->group(function () {
     Route::get('/', [ManagerController::class, 'index'])->name('manager.index');
     
-    // Fitur Tambahan Kelola Bahan, Menu, Resep, & Harga (Butir 1)
-    Route::post('/ingredients', [ManagerController::class, 'storeIngredient']);
-    Route::post('/menus', [ManagerController::class, 'storeMenu']);
-    Route::patch('/menus/{id}/price', [ManagerController::class, 'updateMenuPrice']);
-    Route::post('/menus/{menuId}/recipes', [ManagerController::class, 'storeRecipe']);
-    Route::delete('/recipes/{recipeId}', [ManagerController::class, 'destroyRecipe']);
+    // Fitur Kelola Bahan, Menu, Resep, & Harga (Butir 1)
+    Route::post('/ingredients', [ManagerController::class, 'storeIngredient'])->name('manager.ingredients.store');
+    Route::post('/menus', [ManagerController::class, 'storeMenu'])->name('manager.menus.store');
+    Route::patch('/menus/{id}/price', [ManagerController::class, 'updateMenuPrice'])->name('manager.menus.price');
+    Route::post('/menus/{menuId}/recipes', [ManagerController::class, 'storeRecipe'])->name('manager.recipes.store');
+    Route::delete('/recipes/{recipeId}', [ManagerController::class, 'destroyRecipe'])->name('manager.recipes.destroy');
 
-    // Fitur Stok & Lainnya
-    Route::post('/stock-purchases', [ManagerController::class, 'storeStockPurchase']);
-    Route::patch('/ingredients/{id}/minimum-stock', [ManagerController::class, 'updateMinimumStock']);
-    Route::get('/supplier/sync', [ManagerController::class, 'syncSupplierPrices']);
-    Route::patch('/menus/{id}/toggle-status', [ManagerController::class, 'toggleMenuStatus']);
-    Route::post('/stock-adjustments', [ManagerController::class, 'storeStockAdjustment']);
+    // Fitur Stok, Batas Minimum, Supplier, & Penyesuaian
+    Route::post('/stock-purchases', [ManagerController::class, 'storeStockPurchase'])->name('manager.purchases.store');
+    Route::patch('/ingredients/{id}/minimum-stock', [ManagerController::class, 'updateMinimumStock'])->name('manager.ingredients.minimum');
+    Route::post('/supplier/sync', [ManagerController::class, 'syncSupplierPrices'])->name('manager.supplier.sync');
+    Route::patch('/menus/{id}/toggle-status', [ManagerController::class, 'toggleMenuStatus'])->name('manager.menus.toggle');
+    Route::post('/stock-adjustments', [ManagerController::class, 'storeStockAdjustment'])->name('manager.adjustments.store');
 });

@@ -351,6 +351,19 @@
                         `;
                     });
 
+                    // Format tanggal/waktu agar rapi dibaca (Contoh: 19/11/2026 15:18)
+                    let formattedDate = '-';
+                    if (order.created_at) {
+                        let dateObj = new Date(order.created_at);
+                        formattedDate = dateObj.toLocaleString('id-ID', {
+                            day: '2-digit',
+                            month: 'long',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        });
+                    }
+
                     let html = `
                         <div class="text-center mb-3">
                             <h4 class="fw-bold mb-0 text-dark">☕ Kedai Kopi Senja</h4>
@@ -361,7 +374,7 @@
                             <div class="d-flex justify-content-between mb-1"><span><strong>No. Meja:</strong></span> <span>${order.table_number}</span></div>
                             <div class="d-flex justify-content-between mb-1"><span><strong>Metode Bayar:</strong></span> <span>${order.payment_method}</span></div>
                             <div class="d-flex justify-content-between mb-1"><span><strong>Status:</strong></span> <span class="badge bg-secondary">${order.status}</span></div>
-                            <div class="d-flex justify-content-between"><span><strong>Waktu:</strong></span> <span>${order.created_at}</span></div>
+                            <div class="d-flex justify-content-between"><span><strong>Waktu:</strong></span> <span>${formattedDate}</span></div>
                         </div>
                         <table class="table table-sm align-middle">
                             <thead class="table-light">

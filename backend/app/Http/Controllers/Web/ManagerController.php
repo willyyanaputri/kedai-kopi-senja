@@ -119,7 +119,6 @@ class ManagerController extends Controller
             'quantity' => 'required|numeric|min:0.001',
         ]);
 
-        // Menggunakan kolom 'amount' sesuai struktur database tabel recipes
         Recipe::updateOrCreate(
             [
                 'menu_id' => $menuId,
@@ -179,11 +178,19 @@ class ManagerController extends Controller
         return back()->with('success', 'Batas minimum bahan berhasil diperbarui.');
     }
 
-    // 3. Sinkronisasi Harga Bahan dari Supplier (API Manajer)
+    // 3. Sinkronisasi Harga Bahan dari Supplier (Dengan Notifikasi Flash & Fallback)
     public function syncSupplierPrices(SupplierService $supplierService)
     {
         $result = $supplierService->syncPricesFromSupplier();
-        return response()->json($result);
+
+        $success = $result['success'] ?? false;
+        $message = $result['message'] ?? 'Sinkronisasi selesai.';
+
+        if ($success) {
+            return back()->with('success', $message);
+        } else {
+            return back()->with('error', 'Peringatan Fallback: ' . $message);
+        }
     }
 
     // 4. Mengaktifkan/Menonaktifkan Menu

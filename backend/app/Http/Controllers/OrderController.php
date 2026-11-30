@@ -114,9 +114,9 @@ class OrderController extends Controller
             }
 
             // 4. Perhitungan Finansial (Service & Pajak dihitung dari subtotal setelah diskon Happy Hour)
-            $serviceCharge = $subtotal * 0.05; // 5% dari subtotal
-            $tax = ($subtotal + $serviceCharge) * 0.10; // 10% dari (subtotal + service)
-            $totalAmount = $subtotal + $serviceCharge + $tax;
+            $serviceCharge = round($subtotal * 0.05, 2); // 5% dari subtotal
+            $tax = round(($subtotal + $serviceCharge) * 0.10, 2); // 10% dari (subtotal + service)
+            $totalAmount = round($subtotal + $serviceCharge + $tax, 2);
 
             // 5. Simpan Pesanan ke Database
             $order = Order::create([

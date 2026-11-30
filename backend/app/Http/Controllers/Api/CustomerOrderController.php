@@ -44,7 +44,7 @@ class CustomerOrderController extends Controller
         ]);
     }
 
-    // 2. Membuat Pesanan Baru dari APK Pelanggan
+    // 2. Membuat Pesanan Baru dari APK Pelanggan (Termasuk Fitur O2 Happy Hour)
     public function storeOrder(Request $request)
     {
         $customer = $request->user();
@@ -71,6 +71,11 @@ class CustomerOrderController extends Controller
         return DB::transaction(function () use ($request, $customer) {
             $subtotal = 0;
             $ingredientRequirements = [];
+            $processedItems = [];
+
+            // Cek apakah waktu saat ini masuk Promo Happy Hour (14:00:00 - 15:59:59)[cite: 40]
+            $currentTime = now()->format('H:i:s');
+            $isHappyHour = ($currentTime >= '14:00:00' && $currentTime < '16:00:00');
 
             foreach ($request->items as $itemData) {
                 $menu = Menu::with('recipes.ingredient')->findOrFail($itemData['menu_id']);
@@ -80,7 +85,18 @@ class CustomerOrderController extends Controller
                 }
 
                 $quantity = $itemData['quantity'];
+                $itemPrice = $menu->price;
 
+                // --- FITUR OPSIONAL O2: PROMO HAPPY HOUR ---
+                // Diskon 20% untuk kategori Minuman jika dipesan pukul 14.00 sampai sebelum 16.00[cite: 40]
+                if ($isHappyHour && strtolower($menu->category) === 'minuman') {
+                    $itemPrice = $itemPrice - ($itemPrice * 0.20);
+                }
+
+                $itemSubtotal = $itemPrice * $quantity;
+                $subtotal += $itemSubtotal;
+
+                // Akumulasi kebutuhan bahan baku
                 foreach ($menu->recipes as $recipe) {
                     $ingId = $recipe->ingredient_id;
                     $needed = $recipe->amount * $quantity;
@@ -95,9 +111,16 @@ class CustomerOrderController extends Controller
                     $ingredientRequirements[$ingId]['needed'] += $needed;
                 }
 
-                $subtotal += $menu->price * $quantity;
+                $processedItems[] = [
+                    'menu_id'       => $menu->id,
+                    'quantity'      => $quantity,
+                    'unit_price'    => $itemPrice,
+                    'subtotal_item' => $itemSubtotal,
+                    'recipes'       => $menu->recipes,
+                ];
             }
 
+            // Validasi kecukupan stok gabungan antar item
             foreach ($ingredientRequirements as $req) {
                 if ($req['available'] < $req['needed']) {
                     return response()->json([
@@ -106,10 +129,10 @@ class CustomerOrderController extends Controller
                 }
             }
 
-            // Perhitungan Keuangan (Service 5% & Pajak 10% dari subtotal + service)
-            $serviceCharge = $subtotal * 0.05;
-            $tax = ($subtotal + $serviceCharge) * 0.10;
-            $totalAmount = $subtotal + $serviceCharge + $tax;
+            // Perhitungan Keuangan (Service 5% & Pajak 10% dihitung dari subtotal setelah diskon Happy Hour)[cite: 40]
+            $serviceCharge = round($subtotal * 0.05, 2);
+            $tax = round(($subtotal + $serviceCharge) * 0.10, 2);
+            $totalAmount = round($subtotal + $serviceCharge + $tax, 2);
 
             $order = Order::create([
                 'order_code'     => 'KS-APK-' . date('Ymd') . '-' . rand(1000, 9999),
@@ -123,21 +146,18 @@ class CustomerOrderController extends Controller
                 'status'         => 'Baru',
             ]);
 
-            foreach ($request->items as $itemData) {
-                $menu = Menu::with('recipes.ingredient')->findOrFail($itemData['menu_id']);
-                $quantity = $itemData['quantity'];
-
+            foreach ($processedItems as $item) {
                 OrderItem::create([
                     'order_id'      => $order->id,
-                    'menu_id'       => $menu->id,
-                    'quantity'      => $quantity,
-                    'unit_price'    => $menu->price,
-                    'subtotal_item' => $menu->price * $quantity,
+                    'menu_id'       => $item['menu_id'],
+                    'quantity'      => $item['quantity'],
+                    'unit_price'    => $item['unit_price'],
+                    'subtotal_item' => $item['subtotal_item'],
                 ]);
 
-                foreach ($menu->recipes as $recipe) {
+                foreach ($item['recipes'] as $recipe) {
                     $ingredient = $recipe->ingredient;
-                    $ingredient->stock -= ($recipe->amount * $quantity);
+                    $ingredient->stock -= ($recipe->amount * $item['quantity']);
                     $ingredient->save();
                 }
             }

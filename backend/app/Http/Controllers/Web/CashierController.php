@@ -126,9 +126,9 @@ class CashierController extends Controller
                 $subtotal += $st;
             }
 
-            $serviceCharge = $subtotal * 0.05;
-            $tax = ($subtotal + $serviceCharge) * 0.10;
-            $totalAmount = $subtotal + $serviceCharge + $tax;
+            $serviceCharge = round($subtotal * 0.05, 2);
+            $tax = round(($subtotal + $serviceCharge) * 0.10, 2);
+            $totalAmount = round($subtotal + $serviceCharge + $tax, 2);
 
             $order = Order::create([
                 'order_code' => 'KS-OFF-' . date('Ymd') . '-' . rand(1000, 9999),
