@@ -129,7 +129,6 @@ php artisan db:seed --class=DemoSeeder
 
 ## 9. Belum Selesai / Keterbatasan
 * **Fitur Opsional O1, O4, dan O5:** Logika dasar pada sisi backend sudah disiapkan, namun belum diintegrasikan sepenuhnya ke antarmuka pengguna maupun server email tiruan lokal (Mailpit), sehingga diklaim **Tidak** dikerjakan pada lembar self-check.
-* **Promo Happy Hour (O2) pada APK:** Perhitungan promo Happy Hour (pukul 14.00–15.59) berjalan penuh pada pembuatan pesanan melalui web desktop Kasir, sedangkan pemesanan dari APK Pelanggan menggunakan harga normal.
 
 ---
 
